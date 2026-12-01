@@ -209,6 +209,10 @@ details.rules summary{cursor:pointer;font-family:var(--f-display);font-weight:60
 }
 @media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}.card:hover{border-color:var(--muted)}}
 
+/* wat claude.ai om elk artifact zet (het skelet); zonder [hidden] bleef de lege overlay over de pagina liggen en ving hij elke klik (1 dec 2026) */
+[hidden]:not([hidden=until-found i]){display:none!important}
+body{margin:0}
+img{max-width:100%}
 .sheet.wide{max-width:900px}
 .tp .fase{font-size:17px;margin:18px 0 8px;padding-top:10px;border-top:1px solid var(--line)}
 .tp-taak{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
