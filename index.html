@@ -216,6 +216,17 @@ details.rules summary{cursor:pointer;font-family:var(--f-display);font-weight:60
 .taak h4{font-family:var(--f-display);font-size:13px;margin:10px 0 2px;color:var(--accent)}
 .taak .text{white-space:pre-wrap;font-size:13.5px;line-height:1.5;max-width:80ch}
 .live{font-size:12px;font-weight:600;color:var(--ok);margin-top:5px}
+.stappen{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
+.stappen li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:start}
+.stappen .sn{font-family:var(--f-mono);font-size:12px;font-weight:600;color:var(--muted);padding-top:4px}
+.stappen .sl{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px;font-size:12.5px;text-align:left;max-width:100%}
+.chip b{font-family:var(--f-mono);font-size:11.5px}
+.chip.Ricardo{border-color:var(--ricardo);background:var(--ricardo-soft)}
+.chip.Maurice{border-color:var(--maurice);background:var(--maurice-soft)}
+.chip.samen{border-color:var(--accent)}
+.chip.vrij{border-style:dashed}
+.tp-taak{scroll-margin-top:12px}
 .explain .more{margin-top:10px}
 </style>
 
@@ -903,6 +914,42 @@ details.rules summary{cursor:pointer;font-family:var(--f-display);font-weight:60
     });
     return box;
   }
+  /* de volgorde binnen een fase (zoals het draaiboek van maak_takenpakket.py): stap = 1 + de langste keten van taken uit dezelfde fase die eerst klaar moeten */
+  function stappenVan(lijst){
+    var per = {}, diepte = {};
+    lijst.forEach(function(t){ per[t.code] = t; });
+    function d(c, bezig){
+      if(diepte[c]) return diepte[c];
+      if(bezig[c]) return 1;
+      bezig[c] = true;
+      var m = 0;
+      (per[c].na || []).forEach(function(x){ if(per[x]) m = Math.max(m, d(x, bezig)); });
+      diepte[c] = m + 1;
+      return diepte[c];
+    }
+    lijst.forEach(function(t){ d(t.code, {}); });
+    return diepte;
+  }
+  var WIE_VOLGORDE = {Ricardo:0, samen:1, Maurice:2};
+  function volgorde(ft){
+    var diepte = stappenVan(ft), groepen = {};
+    ft.forEach(function(t){ (groepen[diepte[t.code]] = groepen[diepte[t.code]] || []).push(t); });
+    var ol = el("ol", {class:"stappen"});
+    Object.keys(groepen).map(Number).sort(function(a, b){ return a - b; }).forEach(function(s){
+      var li = el("li", null, [el("span", {class:"sn", text:"Stap " + s})]);
+      var rij = el("span", {class:"sl"});
+      groepen[s].sort(function(a, b){
+        var wa = WIE_VOLGORDE[a.wie] === undefined ? 9 : WIE_VOLGORDE[a.wie], wb = WIE_VOLGORDE[b.wie] === undefined ? 9 : WIE_VOLGORDE[b.wie];
+        return wa - wb;
+      }).forEach(function(t){
+        rij.appendChild(el("button", {type:"button", class:"chip " + (WIE_VOLGORDE[t.wie] === undefined ? "vrij" : t.wie), title: t.titel + " (" + (t.wie || "vrij") + ")",
+          onclick:function(){ var doel = document.getElementById("tp-" + t.code.replace(/\./g, "-")); if(doel) doel.scrollIntoView({behavior:"smooth", block:"start"}); }},
+          [el("b", {text: t.code}), " " + t.titel.split(":")[0]]));
+      });
+      li.appendChild(rij); ol.appendChild(li);
+    });
+    return ol;
+  }
   function openTakenpakket(code){
     openId = "__taken";
     var ov = $("overlay"); ov.textContent = ""; ov.hidden = false;
@@ -920,8 +967,12 @@ details.rules summary{cursor:pointer;font-family:var(--f-display);font-weight:60
       if(!lijst.length){ body.textContent = code ? "Deze taak staat (nog) niet in het takenpakket." : "Het takenpakket is leeg."; return; }
       var fase = null;
       lijst.forEach(function(t){
-        if(!code && t.fase !== fase){ fase = t.fase; body.appendChild(el("h3", {class:"fase", text: (tp.fasen && tp.fasen[fase]) ? fase + " · " + tp.fasen[fase] : fase})); }
-        var sec = el("section", {class:"tp-taak"});
+        if(!code && t.fase !== fase){
+          fase = t.fase;
+          body.appendChild(el("h3", {class:"fase", text: (tp.fasen && tp.fasen[fase]) ? fase + " · " + tp.fasen[fase] : fase}));
+          body.appendChild(volgorde(lijst.filter(function(x){ return x.fase === fase; })));
+        }
+        var sec = el("section", {class:"tp-taak", id:"tp-" + t.code.replace(/\./g, "-")});
         sec.appendChild(el("div", {class:"card-top"}, [el("span", {class:"num", text: t.code}), t.spoor ? el("span", {class:"trk " + t.spoor, text: t.spoor}) : null,
           el("span", {class:"who " + (t.wie === "Ricardo" || t.wie === "Maurice" ? t.wie : "vrij"), text: t.wie || "-"})]));
         sec.appendChild(el("h3", {text: t.titel}));
