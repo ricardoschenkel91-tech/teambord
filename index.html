@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
 <style>
-/* Het teambord van Stunt Double (sjabloon uit de Werkplaats, eerst gemaakt voor Stunt Double op 30 nov 2026, to-do 1036): het RimaLab Teambord (Nieuw, Te doen, Bezig, Klaar; wie doet wat) plus de
+/* Het teambord van Stunt Double (sjabloon uit de Werkplaats, eerst gemaakt voor Stunt Double op 30 nov 2026, to-do 1036): het RimaLab Teambord (Vragen, Nieuw, Te doen, Bezig, Klaar; wie doet wat; Vragen sinds 2 dec 2026, Maurice: "een apart kopje ... met vragen") plus de
    volgorde van het spel: elke taak heeft een mijlpaal (M0-M4), een spoor (A kern, B wereld, C overig), "na" (welke taken eerst klaar
    moeten) en "klaar als". Bovenaan de weg door de mijlpalen; "Niks te doen?" toont alleen taken die nu kunnen beginnen.
    Ricardo: "het is niet logisch dat ik nu 50 pakjes ga maken als de lobbie en studio nog niet eens af is." */
@@ -207,6 +207,19 @@ details.rules summary{cursor:pointer;font-family:var(--f-display);font-weight:60
   .road{grid-template-columns:repeat(2,minmax(0,1fr))}
   .brand h1{font-size:21px}
 }
+.views{display:flex;gap:8px;margin:4px 0 14px}
+.views button{border:1px solid var(--line);background:var(--surface);padding:9px 16px;border-radius:999px;font-weight:700;font-size:15px;color:var(--muted);cursor:pointer}
+.views button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.views .n{display:inline-block;min-width:20px;margin-left:7px;padding:0 6px;border-radius:999px;background:#f0a500;color:#1a1300;font-size:13px;text-align:center}
+.vragen{max-width:720px}
+.vragen h2{font-size:18px;margin:18px 0 10px}
+.vragen .leeg{color:var(--muted);font-size:15px;margin:0 0 6px}
+.vraag{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.vraag .ctx{color:var(--muted);font-size:14px;margin:0 0 6px}
+.vraag .q{font-weight:700;font-size:16px;margin:0 0 12px}
+.vraag .ant{display:flex;flex-direction:column;gap:8px}
+.vraag .ant button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px 14px;font-size:15px;text-align:left;cursor:pointer;color:var(--ink)}
+.vraag .ant button:hover{border-color:var(--ink)}
 @media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}.card:hover{border-color:var(--muted)}}
 
 /* wat claude.ai om elk artifact zet (het skelet); zonder [hidden] bleef de lege overlay over de pagina liggen en ving hij elke klik (1 dec 2026) */
@@ -257,6 +270,11 @@ img{max-width:100%}
 
   <div class="notice" id="notice" hidden></div>
 
+  <nav class="views" id="views" aria-label="Weergave"></nav>
+  <section class="vragen" id="vragen" hidden aria-label="Open vragen"></section>
+
+  <div id="bordDeel">
+
   <nav class="road" id="road" aria-label="De mijlpalen"></nav>
 
   <section class="people" id="people" aria-label="Wie doet wat"></section>
@@ -288,6 +306,7 @@ img{max-width:100%}
 
   <nav class="tabs" id="tabs" aria-label="Bakken"></nav>
   <div class="board-scroll"><main class="board" id="board"></main></div>
+  </div>
 </div>
 
 <div class="overlay" id="overlay" hidden></div>
@@ -303,7 +322,7 @@ img{max-width:100%}
     {id:"bezig", name:"Bezig", hint:"Iemand werkt eraan, met de stand van vandaag."},
     {id:"klaar", name:"Klaar", hint:"Afgevinkt in de laatste 14 dagen."}
   ];
-  var STATUS_NAME = {nieuw:"Nieuw", todo:"Te doen", bezig:"Bezig", klaar:"Klaar", weg:"Weg"};
+  var STATUS_NAME = {vraag:"Vragen", nieuw:"Nieuw", todo:"Te doen", bezig:"Bezig", klaar:"Klaar", weg:"Weg"};
   var PEOPLE = ["Ricardo","Maurice"];
   var MILESTONES = [
     {id:"M0", name:"Opzet", sub:"repo, werkplace, bord, verkeersregelaar"},
@@ -321,6 +340,8 @@ img{max-width:100%}
   var me = store("sd_site_me") || "";
   var filterWho = "all", filterMs = "", filterTrk = "", query = "", showGone = false;
   var mobileCol = store("sd_site_col") || "todo";
+  if(mobileCol === "vraag") mobileCol = "todo";
+  var view = store("sd_site_view") === "vragen" ? "vragen" : "bord";
   var openId = null, queues = {};
 
   function store(k, v){
@@ -368,7 +389,9 @@ img{max-width:100%}
       eta:str(d.eta), createdBy:str(d.createdBy), created:str(d.created), updated:str(d.updated),
       startedAt:str(d.startedAt), doneAt:str(d.doneAt), log:log,
       actief: d.actief && typeof d.actief === "object" ? {at:str(d.actief.at), by:str(d.actief.by), waar:str(d.actief.waar)} : null,
-      images: Array.isArray(d.images) ? d.images.filter(function(x){ return typeof x === "string" && /^[a-z0-9_\-]+\.(jpg|jpeg|png|webp)$/i.test(x); }).slice(0, 8) : []};
+      images: Array.isArray(d.images) ? d.images.filter(function(x){ return typeof x === "string" && /^[a-z0-9_\-]+\.(jpg|jpeg|png|webp)$/i.test(x); }).slice(0, 8) : [],
+      context:str(d.context), vraag:str(d.vraag), antwoord:str(d.antwoord), voor:person(d.voor),
+      antwoorden: Array.isArray(d.antwoorden) ? d.antwoorden.map(str).filter(Boolean).slice(0, 6) : []};
   }
   function zoom(src){
     var z = el("div", {class:"zoom", role:"dialog", "aria-label":"Plaatje groot", onclick:function(){ z.remove(); }}, el("img", {src: src, alt:""}));
@@ -493,7 +516,7 @@ img{max-width:100%}
 
   /* ---------- tekenen ---------- */
   function whoChip(it){
-    if((it.status === "todo" || it.status === "bezig") && it.waitOn) return el("span", {class:"who " + it.waitOn, text:"wacht op " + it.waitOn});
+    if((it.status === "todo" || it.status === "bezig" || it.status === "vraag") && it.waitOn) return el("span", {class:"who " + it.waitOn, text:"wacht op " + it.waitOn});
     if(it.owner) return el("span", {class:"who " + it.owner, text: it.owner});
     if(it.status === "todo") return el("span", {class:"who vrij", text:"vrij"});
     return null;
@@ -527,7 +550,7 @@ img{max-width:100%}
       if(days(lastAct(it)) > STALE_DAYS) c.appendChild(el("span", {class:"flag", text: hoursText(days(lastAct(it))) + " niets"}));
     }
     if(blocked) c.appendChild(el("div", {class:"after"}, ["Eerst klaar: ", el("b", {text: b.join(", ")})]));
-    if((it.status === "todo" || it.status === "bezig") && it.waitOn){
+    if((it.status === "todo" || it.status === "bezig" || it.status === "vraag") && it.waitOn){
       c.appendChild(el("div", {class:"wait"}, [el("b", {text:"Wacht op " + it.waitOn + ": "}), it.waitWhat || "(waarop?)"]));
       if(days(it.updated) > WAIT_DAYS) c.appendChild(el("span", {class:"flag bad", text:"wacht al " + Math.floor(days(it.updated)) + " d"}));
     }
@@ -584,7 +607,7 @@ img{max-width:100%}
     var box = $("people"); box.textContent = "";
     PEOPLE.forEach(function(p){
       var busy = items.filter(function(it){ return it.status === "bezig" && it.owner === p; }).sort(function(a,b){ return a.prio - b.prio; });
-      var waiting = items.filter(function(it){ return (it.status === "todo" || it.status === "bezig") && it.waitOn === p; });
+      var waiting = items.filter(function(it){ return (it.status === "todo" || it.status === "bezig" || it.status === "vraag") && it.waitOn === p; });
       var todo = items.filter(function(it){ return it.status === "todo" && it.owner === p; });
       var done = items.filter(function(it){ return it.status === "klaar" && it.owner === p && days(it.doneAt || it.updated) <= 7; });
       var stale = busy.filter(function(it){ return days(lastAct(it)) > STALE_DAYS; });
@@ -664,8 +687,47 @@ img{max-width:100%}
     document.querySelectorAll(".bar .seg button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-filter") === filterWho)); });
     $("addBtn").disabled = !(db && canWrite);
   }
+  /* ---------- de vragen: alleen de open vragen, per persoon: context, vraag, antwoorden ---------- */
+  function openVragen(p){
+    return items.filter(function(it){ return it.status === "vraag" && !it.antwoord && (it.voor || it.waitOn || it.owner) === p; })
+      .sort(function(a, b){ return Date.parse(a.created || 0) - Date.parse(b.created || 0); });
+  }
+  function beantwoord(it, letter, tekst){
+    if(!needMe()) return;
+    patch(it.id, {antwoord: letter, antwoordDoor: me, antwoordOm: nowIso()}, "Antwoord: " + letter + ") " + tekst).then(function(ok){ if(ok) toast("Antwoord opgeslagen"); });
+  }
+  function renderViews(){
+    var nav = $("views"); nav.textContent = "";
+    var n = openVragen("Maurice").length + openVragen("Ricardo").length;
+    [["bord", "Bord"], ["vragen", "Vragen"]].forEach(function(v){
+      nav.appendChild(el("button", {type:"button", "aria-pressed": String(view === v[0]), onclick:function(){ view = v[0]; store("sd_site_view", view); render(); }},
+        [v[1], v[0] === "vragen" && n ? el("span", {class:"n", text:String(n)}) : null]));
+    });
+    $("bordDeel").hidden = view !== "bord";
+    $("vragen").hidden = view !== "vragen";
+  }
+  function renderVragen(){
+    var box = $("vragen"); box.textContent = "";
+    PEOPLE.slice().sort(function(a, b){ return a === me ? -1 : b === me ? 1 : 0; }).forEach(function(p){
+      box.appendChild(el("h2", {text:"Open vragen voor " + p}));
+      var lijst = openVragen(p);
+      if(!lijst.length){ box.appendChild(el("p", {class:"leeg", text: loaded ? "Geen open vragen." : "Laden…"})); return; }
+      lijst.forEach(function(it){
+        var ant = el("div", {class:"ant"});
+        (it.antwoorden.length ? it.antwoorden : ["Ja", "Nee"]).forEach(function(a, i){
+          var letter = String.fromCharCode(97 + i);
+          ant.appendChild(el("button", {type:"button", disabled: !(db && canWrite), onclick:function(){ beantwoord(it, letter, a); }}, letter + ") " + a));
+        });
+        box.appendChild(el("div", {class:"vraag"}, [
+          it.context ? el("p", {class:"ctx", text: it.context}) : null,
+          el("p", {class:"q", text: it.vraag || it.title}),
+          ant
+        ]));
+      });
+    });
+  }
   function render(){
-    renderMe(); renderRoad(); renderPeople(); renderBar(); renderBoard();
+    renderMe(); renderViews(); renderVragen(); renderRoad(); renderPeople(); renderBar(); renderBoard();
     if(openId && openId.slice(0, 2) !== "__"){ var it = find(openId); if(!it) closeSheet(); }
   }
 
