@@ -222,6 +222,7 @@ details.rules summary{cursor:pointer;font-family:var(--f-display);font-weight:60
 .vraag .ant button:hover{border-color:var(--ink)}
 .vraag .ant button[aria-pressed="true"]{border-color:var(--accent);background:var(--surface-2);font-weight:600}
 .vraag .ant .vink{display:inline-block;width:1.5em;color:var(--accent)}
+.vraag textarea.eigen{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;min-height:76px;resize:vertical}
 .vraag .stuur{display:flex;align-items:center;gap:12px;margin-top:12px}
 .vraag .stuur button{border:0;background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:11px 20px;font-size:15px;font-weight:700;cursor:pointer}
 .vraag .stuur button:disabled{opacity:.4;cursor:default}
@@ -700,13 +701,18 @@ img{max-width:100%}
   }
   /* Maurice, 4 dec 2026: "Ik wil graag optie om meerdere opties aan te vinken". Je vinkt een of meer antwoorden aan en tikt Verstuur;
      het veld antwoord wordt dan "a" of "a,c" (bord.py vragen leest beide). De vinkjes blijven staan als het bord opnieuw tekent. */
-  var keuzes = {};
+  /* Maurice, 4 dec 2026: "Ik probeer een antwoord in te geven maar er verschijnt geen tekst vak" (bij "Iets anders"): onder de
+     antwoorden staat altijd een tekstvak. Je tekst gaat mee als het veld toelichting; alleen tekst zonder vinkje mag ook (antwoord "eigen"). */
+  var keuzes = {}, teksten = {};
   function optieTekst(a, letter){ return a.indexOf(letter + ") ") === 0 ? a : letter + ") " + a; }
   function beantwoord(it, letters, opties){
-    if(!needMe() || !letters.length) return;
+    var eigen = String(teksten[it.id] || "").trim().slice(0, 2000);
+    if(!needMe() || (!letters.length && !eigen)) return;
+    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
     var tekst = letters.map(function(l){ return optieTekst(opties[l.charCodeAt(0) - 97] || "", l); }).join(" + ");
-    patch(it.id, {antwoord: letters.join(","), antwoordDoor: me, antwoordOm: nowIso()}, "Antwoord: " + tekst).then(function(ok){
-      if(ok){ delete keuzes[it.id]; toast("Antwoord opgeslagen"); }
+    if(eigen) tekst = (tekst ? tekst + " | " : "") + eigen;
+    patch(it.id, {antwoord: letters.length ? letters.join(",") : "eigen", toelichting: eigen, antwoordDoor: me, antwoordOm: nowIso()}, "Antwoord: " + tekst).then(function(ok){
+      if(ok){ delete keuzes[it.id]; delete teksten[it.id]; toast("Antwoord opgeslagen"); }
     });
   }
   function renderViews(){
@@ -720,7 +726,11 @@ img{max-width:100%}
     $("vragen").hidden = view !== "vragen";
   }
   function renderVragen(){
-    var box = $("vragen"); box.textContent = "";
+    var box = $("vragen");
+    /* het bord tekent elke paar seconden opnieuw: niet terwijl je in een tekstvak typt (anders klapt op de telefoon het toetsenbord dicht) */
+    var bezig = document.activeElement;
+    if(bezig && bezig.classList && bezig.classList.contains("eigen") && box.contains(bezig)) return;
+    box.textContent = "";
     PEOPLE.slice().sort(function(a, b){ return a === me ? -1 : b === me ? 1 : 0; }).forEach(function(p){
       box.appendChild(el("h2", {text:"Open vragen voor " + p}));
       var lijst = openVragen(p);
@@ -732,10 +742,14 @@ img{max-width:100%}
         var ant = el("div", {class:"ant"});
         var knop = el("button", {type:"button", onclick:function(){ beantwoord(it, keuzes[it.id], opties); }}, "Verstuur");
         var hint = el("span", {class:"hint"});
+        var vak = el("textarea", {class:"eigen", placeholder:"Typ hier je eigen antwoord of een toelichting (hoeft niet)", rows:"3", "aria-label":"Eigen antwoord of toelichting"});
+        vak.value = teksten[it.id] || "";
+        vak.disabled = !kan;
+        vak.addEventListener("input", function(){ teksten[it.id] = vak.value; stand(); });
         function stand(){
-          var n = keuzes[it.id].length;
-          knop.disabled = !kan || !n;
-          hint.textContent = n > 1 ? n + " antwoorden aangevinkt" : n ? "1 antwoord aangevinkt" : "Vink een of meer antwoorden aan";
+          var n = keuzes[it.id].length, t = !!String(teksten[it.id] || "").trim();
+          knop.disabled = !kan || !(n || t);
+          hint.textContent = (n > 1 ? n + " antwoorden aangevinkt" : n ? "1 antwoord aangevinkt" : t ? "Alleen je eigen tekst" : "Vink aan of typ een antwoord") + (n && t ? " + je tekst" : "");
         }
         opties.forEach(function(a, i){
           var letter = String.fromCharCode(97 + i);
@@ -754,6 +768,7 @@ img{max-width:100%}
           it.context ? el("p", {class:"ctx", text: it.context}) : null,
           el("p", {class:"q", text: it.vraag || it.title}),
           ant,
+          vak,
           el("div", {class:"stuur"}, [knop, hint])
         ]));
       });
