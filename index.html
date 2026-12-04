@@ -220,6 +220,12 @@ details.rules summary{cursor:pointer;font-family:var(--f-display);font-weight:60
 .vraag .ant{display:flex;flex-direction:column;gap:8px}
 .vraag .ant button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px 14px;font-size:15px;text-align:left;cursor:pointer;color:var(--ink)}
 .vraag .ant button:hover{border-color:var(--ink)}
+.vraag .ant button[aria-pressed="true"]{border-color:var(--accent);background:var(--surface-2);font-weight:600}
+.vraag .ant .vink{display:inline-block;width:1.5em;color:var(--accent)}
+.vraag .stuur{display:flex;align-items:center;gap:12px;margin-top:12px}
+.vraag .stuur button{border:0;background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:11px 20px;font-size:15px;font-weight:700;cursor:pointer}
+.vraag .stuur button:disabled{opacity:.4;cursor:default}
+.vraag .stuur .hint{color:var(--muted);font-size:13px}
 @media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}.card:hover{border-color:var(--muted)}}
 
 /* wat claude.ai om elk artifact zet (het skelet); zonder [hidden] bleef de lege overlay over de pagina liggen en ving hij elke klik (1 dec 2026) */
@@ -692,9 +698,16 @@ img{max-width:100%}
     return items.filter(function(it){ return it.status === "vraag" && !it.antwoord && (it.voor || it.waitOn || it.owner) === p; })
       .sort(function(a, b){ return Date.parse(a.created || 0) - Date.parse(b.created || 0); });
   }
-  function beantwoord(it, letter, tekst){
-    if(!needMe()) return;
-    patch(it.id, {antwoord: letter, antwoordDoor: me, antwoordOm: nowIso()}, "Antwoord: " + letter + ") " + tekst).then(function(ok){ if(ok) toast("Antwoord opgeslagen"); });
+  /* Maurice, 4 dec 2026: "Ik wil graag optie om meerdere opties aan te vinken". Je vinkt een of meer antwoorden aan en tikt Verstuur;
+     het veld antwoord wordt dan "a" of "a,c" (bord.py vragen leest beide). De vinkjes blijven staan als het bord opnieuw tekent. */
+  var keuzes = {};
+  function optieTekst(a, letter){ return a.indexOf(letter + ") ") === 0 ? a : letter + ") " + a; }
+  function beantwoord(it, letters, opties){
+    if(!needMe() || !letters.length) return;
+    var tekst = letters.map(function(l){ return optieTekst(opties[l.charCodeAt(0) - 97] || "", l); }).join(" + ");
+    patch(it.id, {antwoord: letters.join(","), antwoordDoor: me, antwoordOm: nowIso()}, "Antwoord: " + tekst).then(function(ok){
+      if(ok){ delete keuzes[it.id]; toast("Antwoord opgeslagen"); }
+    });
   }
   function renderViews(){
     var nav = $("views"); nav.textContent = "";
@@ -713,15 +726,35 @@ img{max-width:100%}
       var lijst = openVragen(p);
       if(!lijst.length){ box.appendChild(el("p", {class:"leeg", text: loaded ? "Geen open vragen." : "Laden…"})); return; }
       lijst.forEach(function(it){
+        var opties = it.antwoorden.length ? it.antwoorden : ["Ja", "Nee"];
+        var kan = !!(db && canWrite);
+        keuzes[it.id] = keuzes[it.id] || [];
         var ant = el("div", {class:"ant"});
-        (it.antwoorden.length ? it.antwoorden : ["Ja", "Nee"]).forEach(function(a, i){
+        var knop = el("button", {type:"button", onclick:function(){ beantwoord(it, keuzes[it.id], opties); }}, "Verstuur");
+        var hint = el("span", {class:"hint"});
+        function stand(){
+          var n = keuzes[it.id].length;
+          knop.disabled = !kan || !n;
+          hint.textContent = n > 1 ? n + " antwoorden aangevinkt" : n ? "1 antwoord aangevinkt" : "Vink een of meer antwoorden aan";
+        }
+        opties.forEach(function(a, i){
           var letter = String.fromCharCode(97 + i);
-          ant.appendChild(el("button", {type:"button", disabled: !(db && canWrite), onclick:function(){ beantwoord(it, letter, a); }}, letter + ") " + a));
+          var vink = el("span", {class:"vink", "aria-hidden":"true"});
+          var b = el("button", {type:"button", disabled: !kan, onclick:function(){
+            var k = keuzes[it.id], j = k.indexOf(letter);
+            if(j >= 0) k.splice(j, 1); else { k.push(letter); k.sort(); }
+            zet(); stand();
+          }}, [vink, optieTekst(a, letter)]);
+          function zet(){ var aan = keuzes[it.id].indexOf(letter) >= 0; b.setAttribute("aria-pressed", String(aan)); vink.textContent = aan ? "☑" : "☐"; }
+          zet();
+          ant.appendChild(b);
         });
+        stand();
         box.appendChild(el("div", {class:"vraag"}, [
           it.context ? el("p", {class:"ctx", text: it.context}) : null,
           el("p", {class:"q", text: it.vraag || it.title}),
-          ant
+          ant,
+          el("div", {class:"stuur"}, [knop, hint])
         ]));
       });
     });
