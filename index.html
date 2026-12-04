@@ -279,6 +279,7 @@ img{max-width:100%}
 
   <nav class="views" id="views" aria-label="Weergave"></nav>
   <section class="vragen" id="vragen" hidden aria-label="Open vragen"></section>
+  <section class="vragen" id="testen" hidden aria-label="Wat je nog moet testen"></section>
 
   <div id="bordDeel">
 
@@ -348,7 +349,7 @@ img{max-width:100%}
   var filterWho = "all", filterMs = "", filterTrk = "", query = "", showGone = false;
   var mobileCol = store("sd_site_col") || "todo";
   if(mobileCol === "vraag") mobileCol = "todo";
-  var view = store("sd_site_view") === "vragen" ? "vragen" : "bord";
+  var view = (function(v){ return v === "vragen" || v === "testen" ? v : "bord"; })(store("sd_site_view"));
   var openId = null, queues = {};
 
   function store(k, v){
@@ -695,8 +696,10 @@ img{max-width:100%}
     $("addBtn").disabled = !(db && canWrite);
   }
   /* ---------- de vragen: alleen de open vragen, per persoon: context, vraag, antwoorden ---------- */
-  function openVragen(p){
-    return items.filter(function(it){ return it.status === "vraag" && !it.antwoord && (it.voor || it.waitOn || it.owner) === p; })
+  /* Maurice, 4 dec 2026: "naast de vragen tab een test tab": een test is een vraag met soort "test" (bord.py test); de tab Testen toont
+     ze met wat je moet doen en de knoppen werkt / werkt niet / later; de tab Vragen toont alleen de gewone vragen */
+  function openVragen(p, tests){
+    return items.filter(function(it){ return it.status === "vraag" && !it.antwoord && (it.voor || it.waitOn || it.owner) === p && ((it.soort === "test") === !!tests); })
       .sort(function(a, b){ return Date.parse(a.created || 0) - Date.parse(b.created || 0); });
   }
   /* Maurice, 4 dec 2026: "Ik wil graag optie om meerdere opties aan te vinken". Je vinkt een of meer antwoorden aan en tikt Verstuur;
@@ -717,24 +720,25 @@ img{max-width:100%}
   }
   function renderViews(){
     var nav = $("views"); nav.textContent = "";
-    var n = openVragen("Maurice").length + openVragen("Ricardo").length;
-    [["bord", "Bord"], ["vragen", "Vragen"]].forEach(function(v){
+    var tel = {vragen: openVragen("Maurice").length + openVragen("Ricardo").length, testen: openVragen("Maurice", true).length + openVragen("Ricardo", true).length};
+    [["bord", "Bord"], ["vragen", "Vragen"], ["testen", "Testen"]].forEach(function(v){
       nav.appendChild(el("button", {type:"button", "aria-pressed": String(view === v[0]), onclick:function(){ view = v[0]; store("sd_site_view", view); render(); }},
-        [v[1], v[0] === "vragen" && n ? el("span", {class:"n", text:String(n)}) : null]));
+        [v[1], tel[v[0]] ? el("span", {class:"n", text:String(tel[v[0]])}) : null]));
     });
     $("bordDeel").hidden = view !== "bord";
     $("vragen").hidden = view !== "vragen";
+    $("testen").hidden = view !== "testen";
   }
-  function renderVragen(){
-    var box = $("vragen");
+  function renderVragen(){ renderLijst($("vragen"), false); renderLijst($("testen"), true); }
+  function renderLijst(box, tests){
     /* het bord tekent elke paar seconden opnieuw: niet terwijl je in een tekstvak typt (anders klapt op de telefoon het toetsenbord dicht) */
     var bezig = document.activeElement;
     if(bezig && bezig.classList && bezig.classList.contains("eigen") && box.contains(bezig)) return;
     box.textContent = "";
     PEOPLE.slice().sort(function(a, b){ return a === me ? -1 : b === me ? 1 : 0; }).forEach(function(p){
-      box.appendChild(el("h2", {text:"Open vragen voor " + p}));
-      var lijst = openVragen(p);
-      if(!lijst.length){ box.appendChild(el("p", {class:"leeg", text: loaded ? "Geen open vragen." : "Laden…"})); return; }
+      box.appendChild(el("h2", {text:(tests ? "Nog te testen voor " : "Open vragen voor ") + p}));
+      var lijst = openVragen(p, tests);
+      if(!lijst.length){ box.appendChild(el("p", {class:"leeg", text: loaded ? (tests ? "Niets te testen." : "Geen open vragen.") : "Laden…"})); return; }
       lijst.forEach(function(it){
         var opties = it.antwoorden.length ? it.antwoorden : ["Ja", "Nee"];
         var kan = !!(db && canWrite);
@@ -765,8 +769,9 @@ img{max-width:100%}
         });
         stand();
         box.appendChild(el("div", {class:"vraag"}, [
-          it.context ? el("p", {class:"ctx", text: it.context}) : null,
-          el("p", {class:"q", text: it.vraag || it.title}),
+          tests ? el("p", {class:"q", text: it.vraag || it.title}) : null,
+          it.context ? el("p", {class:"ctx", text: (tests ? "Zo: " : "") + it.context}) : null,
+          tests ? null : el("p", {class:"q", text: it.vraag || it.title}),
           ant,
           vak,
           el("div", {class:"stuur"}, [knop, hint])
