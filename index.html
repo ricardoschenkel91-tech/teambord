@@ -955,7 +955,12 @@ img{max-width:100%}
       var etag = r.headers.get("ETag") || "";
       return r.json().then(function(j){
         boardEtag = etag;
-        return {data: JSON.parse(b64decodeUtf8(j.content)), sha: j.sha};
+        if(j.content) return {data: JSON.parse(b64decodeUtf8(j.content)), sha: j.sha};
+        /* 7 dec 2026: boven 1 MB geeft de contents-API geen inhoud (encoding "none"); dan de git-blob van dezelfde sha (tot 100 MB) */
+        return gh("GET", "/repos/" + REPO + "/git/blobs/" + j.sha).then(function(rb){
+          if(!rb.ok) return fail(rb);
+          return rb.json().then(function(b){ return {data: JSON.parse(b64decodeUtf8(b.content)), sha: j.sha}; });
+        });
       });
     });
   }
