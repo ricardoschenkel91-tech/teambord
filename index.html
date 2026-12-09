@@ -85,10 +85,12 @@ button{cursor:pointer}
 .people{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px}
 .person{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;border-top:4px solid var(--line)}
 .person.r{border-top-color:var(--ricardo)} .person.m{border-top-color:var(--maurice)}
-.person-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
-.person-head h2{font-size:19px}
+.person-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 8px;margin-bottom:4px}
+.person-head h2{font-size:19px;flex-shrink:0;white-space:nowrap}
+.stats.done-row{margin-bottom:8px}
 .person.r h2{color:var(--ricardo)} .person.m h2{color:var(--maurice)}
-.stats{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.stats{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.stats > *{white-space:nowrap}
 .stats b{font-family:var(--f-mono);color:var(--ink);font-size:14px;margin-right:3px}
 .stats button{border:0;background:none;padding:0;color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
 .now{display:flex;flex-direction:column;gap:6px;margin-top:6px}
@@ -628,10 +630,13 @@ img{max-width:100%}
         el("div", {class:"stats"}, [
           el("span", null, [el("b", {text:String(busy.length)}), "bezig"]),
           el("span", null, [el("b", {text:String(todo.length)}), "te doen"]),
-          el("button", {type:"button", title:"Laat zien wat op " + p + " wacht", onclick:function(){ filterWho = p; mobileCol = "todo"; render(); }}, [el("b", {text:String(waiting.length)}), "wacht op " + p]),
-          el("span", {title:"Alles wat op naam van " + p + " klaar staat"}, [el("b", {text:String(doneAll.length)}), "klaar"]),
-          el("span", {title:"Klaar in de laatste 7 dagen (oudere dagen vallen eruit)"}, [el("b", {text:String(done.length)}), "laatste 7 dagen"])
+          el("button", {type:"button", title:"Laat zien wat op " + p + " wacht", onclick:function(){ filterWho = p; mobileCol = "todo"; render(); }}, [el("b", {text:String(waiting.length)}), "wacht op " + p])
         ])
+      ]));
+      // 9 dec 2026 (Ricardo, foto: de naam liep over de tellers): klaar op een eigen regel, zodat niets over de naam schuift
+      panel.appendChild(el("div", {class:"stats done-row"}, [
+        el("span", {title:"Alles wat op naam van " + p + " klaar staat"}, [el("b", {text:String(doneAll.length)}), "klaar in totaal"]),
+        el("span", {title:"Klaar in de laatste 7 dagen (oudere dagen vallen eruit)"}, [el("b", {text:String(done.length)}), "in de laatste 7 dagen"])
       ]));
       var now = el("div", {class:"now"});
       if(!busy.length) now.appendChild(el("div", {class:"empty-now", text: p + " heeft nu niets op Bezig staan."}));
