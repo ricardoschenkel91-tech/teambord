@@ -1,0 +1,1170 @@
+<!doctype html>
+<html lang="nl">
+<title>The Fields teambord</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Het teambord van The Fields (sjabloon uit de Werkplaats, eerst gemaakt voor Stunt Double op 30 nov 2026, to-do 1036): het RimaLab Teambord (Vragen, Nieuw, Te doen, Bezig, Klaar; wie doet wat; Vragen sinds 2 dec 2026, Maurice: "een apart kopje ... met vragen") plus de
+   volgorde van het spel: elke taak heeft een mijlpaal (M0-M4), een spoor (A kern, B wereld, C overig), "na" (welke taken eerst klaar
+   moeten) en "klaar als". Bovenaan de weg door de mijlpalen; "Niks te doen?" toont alleen taken die nu kunnen beginnen.
+   Ricardo: "het is niet logisch dat ik nu 50 pakjes ga maken als de lobbie en studio nog niet eens af is." */
+:root{
+  --bg:#eef2f8; --surface:#ffffff; --surface-2:#f4f7fb; --ink:#142238; --muted:#566880; --line:#d5dfea;
+  --accent:#0f8f9e; --accent-ink:#ffffff; --gold:#c98a00; --gold-soft:#fbefd2;
+  --ricardo:#0b86b8; --ricardo-soft:#dcf0f8; --maurice:#c95f0a; --maurice-soft:#fbe8d6;
+  --ok:#1b8a4c; --ok-soft:#dcf2e5; --warn:#9a6600; --warn-soft:#fbefd2; --bad:#bf3535; --bad-soft:#f9dfdf;
+  --a:#0f8f9e; --b:#8a4fd6; --c:#7d8a99;
+  --shadow:0 1px 2px rgba(20,34,56,.06),0 3px 10px rgba(20,34,56,.06);
+  --f-display:"Fredoka","Trebuchet MS",system-ui,sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0c1524; --surface:#14223a; --surface-2:#1a2b47; --ink:#e6eef9; --muted:#9fb2ca; --line:#28405f;
+  --accent:#3fd6c8; --accent-ink:#06121f; --gold:#ffc83d; --gold-soft:#3b2d0b;
+  --ricardo:#38bdf0; --ricardo-soft:#123449; --maurice:#ff9b4a; --maurice-soft:#43280f;
+  --ok:#43cf85; --ok-soft:#113723; --warn:#f0b53a; --warn-soft:#3b2d0b; --bad:#ff7a7a; --bad-soft:#421a1a;
+  --a:#3fd6c8; --b:#b892ff; --c:#9fb2ca;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 3px 12px rgba(0,0,0,.25); color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0c1524; --surface:#14223a; --surface-2:#1a2b47; --ink:#e6eef9; --muted:#9fb2ca; --line:#28405f;
+  --accent:#3fd6c8; --accent-ink:#06121f; --gold:#ffc83d; --gold-soft:#3b2d0b;
+  --ricardo:#38bdf0; --ricardo-soft:#123449; --maurice:#ff9b4a; --maurice-soft:#43280f;
+  --ok:#43cf85; --ok-soft:#113723; --warn:#f0b53a; --warn-soft:#3b2d0b; --bad:#ff7a7a; --bad-soft:#421a1a;
+  --a:#3fd6c8; --b:#b892ff; --c:#9fb2ca;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 3px 12px rgba(0,0,0,.25); color-scheme:dark }
+
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
+.wrap{max-width:1500px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:18px 14px}
+.brand{display:flex;align-items:center;gap:12px;flex:1 1 280px}
+.mark{width:40px;height:40px;border-radius:11px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;
+  font-family:var(--f-display);font-weight:700;font-size:17px;flex:none}
+.brand h1{font-size:24px;line-height:1.1}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.me{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:7px;font-weight:600;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.seg button[data-who="Ricardo"][aria-pressed="true"]{background:var(--ricardo-soft);color:var(--ricardo);box-shadow:none}
+.seg button[data-who="Maurice"][aria-pressed="true"]{background:var(--maurice-soft);color:var(--maurice);box-shadow:none}
+.me.need .seg{box-shadow:0 0 0 3px var(--warn-soft);border-color:var(--warn)}
+.btn{border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:10px;font-weight:600;font-size:13px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.small{padding:5px 10px;font-size:12px;border-radius:8px}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.notice{margin:0 0 14px;padding:10px 14px;border-radius:10px;background:var(--warn-soft);color:var(--ink);border:1px solid var(--warn);font-size:13px}
+
+/* de weg door de mijlpalen */
+.road{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.ms{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;display:flex;flex-direction:column;gap:4px;position:relative}
+.ms[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.ms .code{font-family:var(--f-mono);font-size:12px;font-weight:600;color:var(--muted)}
+.ms b{font-family:var(--f-display);font-size:15px;font-weight:600;line-height:1.15}
+.ms small{color:var(--muted);font-size:12px}
+.ms .bar{height:6px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+.ms .bar i{display:block;height:100%;background:var(--ok)}
+.ms.now{border-top:4px solid var(--accent)}
+.ms.done{opacity:.8}
+.ms.done .code::after{content:" · klaar";color:var(--ok)}
+
+.people{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px}
+.person{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;border-top:4px solid var(--line)}
+.person.r{border-top-color:var(--ricardo)} .person.m{border-top-color:var(--maurice)}
+.person-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.person-head h2{font-size:19px}
+.person.r h2{color:var(--ricardo)} .person.m h2{color:var(--maurice)}
+.stats{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.stats b{font-family:var(--f-mono);color:var(--ink);font-size:14px;margin-right:3px}
+.stats button{border:0;background:none;padding:0;color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+.now{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.now-item{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:7px 9px;border-radius:9px;background:var(--surface-2);border:0;text-align:left;width:100%}
+.now-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:13px}
+.now-item small{grid-column:1/-1;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.now-item .pct{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.empty-now{color:var(--muted);font-size:13px;padding:6px 0}
+.flag{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--warn-soft);color:var(--warn);margin-top:6px}
+.flag.bad{background:var(--bad-soft);color:var(--bad)}
+.free{background:var(--surface);border:1px dashed var(--muted);border-radius:14px;padding:14px 16px}
+.free h2{font-size:17px;margin-bottom:2px}
+.free p{margin:0 0 8px;color:var(--muted);font-size:12px}
+.free-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.free-row:first-of-type{border-top:0}
+.free-row span.t{flex:1;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+details.rules{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+details.rules summary{cursor:pointer;font-family:var(--f-display);font-weight:600;font-size:15px}
+.rules ol{margin:8px 0 2px;padding-left:20px;display:grid;gap:4px;max-width:86ch}
+.rules li::marker{font-family:var(--f-mono);color:var(--muted)}
+
+.bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-bottom:12px}
+.bar input[type=search]{flex:1 1 200px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+.bar select{padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);max-width:100%}
+.check{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+
+.tabs{display:none;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--surface);padding:7px 12px;border-radius:999px;font-weight:600;font-size:13px;color:var(--muted)}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs .n{font-family:var(--f-mono);margin-left:5px;opacity:.75}
+.board-scroll{overflow-x:auto;padding-bottom:6px}
+.board{display:grid;grid-template-columns:repeat(4,minmax(230px,1fr));gap:12px;min-width:960px;align-items:start}
+.col{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:10px}
+.col-head{padding:2px 4px 8px}
+.col-head h2{font-size:16px;display:flex;align-items:center;gap:8px}
+.col-head .n{font-family:var(--f-mono);font-size:12px;font-weight:600;color:var(--muted);background:var(--surface);border:1px solid var(--line);padding:1px 7px;border-radius:999px}
+.col-head p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+.col[data-col="bezig"] .col-head h2::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.col[data-col="klaar"] .col-head h2::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ok)}
+.cards{display:flex;flex-direction:column;gap:8px}
+.col-empty{color:var(--muted);font-size:12px;padding:10px 6px;text-align:center;border:1px dashed var(--line);border-radius:10px}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:10px 11px;box-shadow:var(--shadow);position:relative}
+.card.p1{box-shadow:inset 3px 0 0 var(--bad),var(--shadow)}
+.card.blocked{background:var(--surface-2)}
+.card-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
+.num{font-family:var(--f-mono);font-size:11px;font-weight:600;color:var(--muted)}
+.tag{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+.trk{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;color:#fff;white-space:nowrap}
+.trk.A{background:var(--a)} .trk.B{background:var(--b)} .trk.C{background:var(--c)}
+.who{font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;margin-left:auto;white-space:nowrap}
+.who.Ricardo{background:var(--ricardo-soft);color:var(--ricardo)}
+.who.Maurice{background:var(--maurice-soft);color:var(--maurice)}
+.who.vrij{background:transparent;color:var(--muted);border:1px dashed var(--muted)}
+.card h3{font-family:var(--f-body);font-size:13.5px;font-weight:600;line-height:1.35;margin:0}
+.card h3 button{all:unset;cursor:pointer}
+.card h3 button:hover{text-decoration:underline;text-underline-offset:3px}
+.progress{height:6px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;margin-top:8px}
+.progress i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.meta{font-size:12px;color:var(--muted);margin-top:5px}
+.wait{font-size:12px;margin-top:6px;padding:5px 8px;border-radius:8px;background:var(--warn-soft);color:var(--ink)}
+.wait b{color:var(--warn)}
+.after{font-size:12px;margin-top:6px;padding:5px 8px;border-radius:8px;background:var(--surface);border:1px dashed var(--line);color:var(--muted)}
+.after b{color:var(--ink);font-family:var(--f-mono);font-size:11px}
+.done-when{font-size:12px;color:var(--muted);margin-top:5px}
+.last{font-size:12px;color:var(--muted);margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+
+.overlay{position:fixed;inset:0;background:rgba(8,14,24,.55);display:flex;justify-content:center;align-items:flex-start;z-index:50;overflow-y:auto;
+  padding:calc(24px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:16px;width:100%;max-width:680px;padding:18px 18px 16px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
+.sheet-head h2{font-size:20px}
+.close{border:0;background:var(--surface-2);width:34px;height:34px;border-radius:9px;font-size:18px;line-height:1;flex:none}
+.form{display:grid;gap:12px}
+.form label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--muted)}
+.form input,.form select,.form textarea{padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:var(--surface-2);font-size:14px;color:var(--ink);width:100%}
+.form textarea{min-height:84px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.range-row{display:flex;align-items:center;gap:10px}
+.range-row input[type=range]{flex:1;padding:0;accent-color:var(--accent)}
+.range-row output{font-family:var(--f-mono);font-size:13px;min-width:44px;text-align:right;color:var(--ink)}
+.sheet-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:4px}
+.sheet-actions .grp{display:flex;flex-wrap:wrap;gap:8px}
+.log{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+.log h3{font-size:14px;margin-bottom:6px}
+.log ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:220px;overflow-y:auto}
+.log li{font-size:13px;display:grid;grid-template-columns:auto 1fr;gap:2px 8px}
+.log li small{color:var(--muted);font-family:var(--f-mono);font-size:11px;white-space:nowrap}
+.log li .by{font-weight:600}
+.hint{font-size:12px;color:var(--muted);margin:0}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;font-size:13px;font-weight:600;z-index:60;box-shadow:var(--shadow)}
+/* de uitleg en de conceptplaatjes van een taak (uit docs/TAKEN.md) */
+.explain{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.explain h3{font-size:14px;margin:0 0 6px}
+.explain .text{white-space:pre-wrap;font-size:13.5px;line-height:1.5;max-width:75ch}
+.explain .done{margin-top:10px;padding:8px 10px;border-radius:9px;background:var(--ok-soft);font-size:13px}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 10px}
+.imgs button{border:0;padding:0;background:none;border-radius:9px;overflow:hidden;cursor:zoom-in}
+.imgs img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.zoom{position:fixed;inset:0;z-index:70;background:rgba(8,14,24,.85);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+.zoom img{max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+
+@media (max-width:1100px){.road{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){
+  .tabs{display:flex}
+  .board-scroll{overflow:visible}
+  .board{display:block;min-width:0}
+  .col{display:none}
+  .col.on{display:block}
+}
+@media (max-width:520px){
+  .row2,.row3{grid-template-columns:1fr}
+  .road{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .brand h1{font-size:21px}
+}
+.views{display:flex;gap:8px;margin:4px 0 14px}
+.views button{border:1px solid var(--line);background:var(--surface);padding:9px 16px;border-radius:999px;font-weight:700;font-size:15px;color:var(--muted);cursor:pointer}
+.views button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.views .n{display:inline-block;min-width:20px;margin-left:7px;padding:0 6px;border-radius:999px;background:#f0a500;color:#1a1300;font-size:13px;text-align:center}
+.vragen{max-width:720px}
+.vragen h2{font-size:18px;margin:18px 0 10px}
+.vragen .leeg{color:var(--muted);font-size:15px;margin:0 0 6px}
+.vraag{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.vraag .ctx{color:var(--muted);font-size:14px;margin:0 0 6px}
+.vraag .q{font-weight:700;font-size:16px;margin:0 0 12px}
+.vraag .ant{display:flex;flex-direction:column;gap:8px}
+.vraag .ant button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px 14px;font-size:15px;text-align:left;cursor:pointer;color:var(--ink)}
+.vraag .ant button:hover{border-color:var(--ink)}
+.vraag .ant button[aria-pressed="true"]{border-color:var(--accent);background:var(--surface-2);font-weight:600}
+.vraag .ant .vink{display:inline-block;width:1.5em;color:var(--accent)}
+.vraag textarea.eigen{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;min-height:76px;resize:vertical}
+.vraag .stuur{display:flex;align-items:center;gap:12px;margin-top:12px}
+.vraag .stuur button{border:0;background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:11px 20px;font-size:15px;font-weight:700;cursor:pointer}
+.vraag .stuur button:disabled{opacity:.4;cursor:default}
+.vraag .stuur .hint{color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}.card:hover{border-color:var(--muted)}}
+
+/* wat claude.ai om elk artifact zet (het skelet); zonder [hidden] bleef de lege overlay over de pagina liggen en ving hij elke klik (1 dec 2026) */
+[hidden]:not([hidden=until-found i]){display:none!important}
+body{margin:0}
+img{max-width:100%}
+.sheet.wide{max-width:900px}
+.tp .fase{font-size:17px;margin:18px 0 8px;padding-top:10px;border-top:1px solid var(--line)}
+.tp-taak{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.tp-taak h3{font-size:15px;margin:6px 0}
+.taak h4{font-family:var(--f-display);font-size:13px;margin:10px 0 2px;color:var(--accent)}
+.taak .text{white-space:pre-wrap;font-size:13.5px;line-height:1.5;max-width:80ch}
+.live{font-size:12px;font-weight:600;color:var(--ok);margin-top:5px}
+.stappen{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
+.stappen li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:start}
+.stappen .sn{font-family:var(--f-mono);font-size:12px;font-weight:600;color:var(--muted);padding-top:4px}
+.stappen .sl{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px;font-size:12.5px;text-align:left;max-width:100%}
+.chip b{font-family:var(--f-mono);font-size:11.5px}
+.chip.Ricardo{border-color:var(--ricardo);background:var(--ricardo-soft)}
+.chip.Maurice{border-color:var(--maurice);background:var(--maurice-soft)}
+.chip.samen{border-color:var(--accent)}
+.chip.vrij{border-style:dashed}
+.tp-taak{scroll-margin-top:12px}
+.explain .more{margin-top:10px}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">TF</div>
+      <div>
+        <h1>The Fields · teambord</h1>
+        <p>Ricardo en Maurice: wat eerst moet, wie doet wat, wat is klaar</p>
+      </div>
+    </div>
+    <div class="me" id="meBox">
+      <span>Ik ben</span>
+      <div class="seg" role="group" aria-label="Ik ben">
+        <button type="button" data-who="Ricardo" aria-pressed="false">Ricardo</button>
+        <button type="button" data-who="Maurice" aria-pressed="false">Maurice</button>
+      </div>
+    </div>
+    <button type="button" class="btn" id="tpBtn">Takenpakket</button>
+    <button type="button" class="btn" id="keyBtn">Code</button>
+    <button type="button" class="btn primary" id="addBtn">+ Nieuwe taak</button>
+  </header>
+
+  <div class="notice" id="notice" hidden></div>
+
+  <nav class="views" id="views" aria-label="Weergave"></nav>
+  <section class="vragen" id="vragen" hidden aria-label="Open vragen"></section>
+  <section class="vragen" id="testen" hidden aria-label="Wat je nog moet testen"></section>
+
+  <div id="bordDeel">
+
+  <nav class="road" id="road" aria-label="De mijlpalen"></nav>
+
+  <section class="people" id="people" aria-label="Wie doet wat"></section>
+
+  <details class="rules" id="rules">
+    <summary>Zo werken we (7 afspraken)</summary>
+    <ol>
+      <li><b>De volgorde telt.</b> Elke taak hoort bij een mijlpaal (M0 opzet, M1 proef, M2 fundering, M3 eerste versie, M4 lancering) en zegt wat <b>eerst klaar</b> moet. Pak alleen op wat kan beginnen: dat staat bij "Niks te doen?".</li>
+      <li><b>Twee sporen</b> die elkaar niet in de weg zitten: <b>A</b> kern en techniek (systemen, score, data, winkel) en <b>B</b> wereld en beleving (lobby, levels, camera, effecten, geluid, interface). <b>C</b> is de rest (testen, naam, livegang).</li>
+      <li>Alles wat nieuw is, komt eerst in <b>Nieuw</b>. Eens per week samen sorteren: een mijlpaal, een spoor en wat eerst moet.</li>
+      <li><b>Bezig is je claim.</b> Eerst je kaart op Bezig, dan bouwen: zonder kaart op Bezig weigeren de sloten werk in de places van het spel en commits in <code>src/</code>. Elke werkdag een regel stand; wacht iets op iemand: zet in de taak op wie en waarop.</li>
+      <li><b>Publiceren</b> naar het echte spel alleen via de verkeersregelaar (het slot in de repo, <code>python werkplaats/tools/verkeer/verkeer.py</code>). Werken doe je in de werkplace.</li>
+      <li>Klaar = afvinken, met "klaar als" nagekeken. Iedereen werkt hier rechtstreeks, de AI's met <code>bord.py</code>: er is geen brug meer.</li>
+      <li><b>Wat een taak betekent:</b> klik op de titel. Je ziet de uitleg (wat, waarom, hoe, klaar als) en de conceptplaatjes (klik om te vergroten). Dezelfde uitleg staat in <code>docs/TAKEN.md</code> in de repo, voor de AI. Het hele concept staat in <code>docs/concept/</code> in de repo.</li>
+    </ol>
+  </details>
+
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Laat zien van">
+      <button type="button" data-filter="all" aria-pressed="true">Iedereen</button>
+      <button type="button" data-filter="Ricardo" aria-pressed="false">Ricardo</button>
+      <button type="button" data-filter="Maurice" aria-pressed="false">Maurice</button>
+    </div>
+    <label class="check" for="msSel">Mijlpaal <select id="msSel"><option value="">alle</option></select></label>
+    <label class="check" for="trkSel">Spoor <select id="trkSel"><option value="">alle</option><option value="A">A kern</option><option value="B">B wereld</option><option value="C">C overig</option></select></label>
+    <input type="search" id="search" placeholder="Zoek op woord of code (bv. M1.2)" aria-label="Zoeken">
+    <label class="check"><input type="checkbox" id="showGone"> Weggezet tonen</label>
+  </div>
+
+  <nav class="tabs" id="tabs" aria-label="Bakken"></nav>
+  <div class="board-scroll"><main class="board" id="board"></main></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" hidden></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+  "use strict";
+  var REPO = "RimaLab/thefields-bord", BRANCH = "main", POLL_MS = 10000, KEY_PREFIX = "tf_site";
+  var COLS = [
+    {id:"nieuw", name:"Nieuw", hint:"Nieuwe taken en ideeën. Eens per week sorteren."},
+    {id:"todo", name:"Te doen", hint:"Ingepland. Grijs = moet nog wachten op een andere taak."},
+    {id:"bezig", name:"Bezig", hint:"Iemand werkt eraan, met de stand van vandaag."},
+    {id:"klaar", name:"Klaar", hint:"Afgevinkt in de laatste 14 dagen."}
+  ];
+  var STATUS_NAME = {vraag:"Vragen", nieuw:"Nieuw", todo:"Te doen", bezig:"Bezig", klaar:"Klaar", weg:"Weg"};
+  var PEOPLE = ["Ricardo","Maurice"];
+  var MILESTONES = [
+    {id:"M0", name:"Opzet", sub:"repo, werkplace, bord, verkeersregelaar"},
+    {id:"M1", name:"Proef", sub:"de kern, vreemden testen, door of stoppen"},
+    {id:"M2", name:"Fundering", sub:"systemen, data, grijze wereld"},
+    {id:"M3", name:"Eerste versie", sub:"de eerste echte inhoud"},
+    {id:"M4", name:"Lancering", sub:"bèta, openbaar, een vast ritme"},
+    {id:"Later", name:"Later", sub:"na de lancering"}
+  ];
+  var MS_ORDER = {}; MILESTONES.forEach(function(m, i){ MS_ORDER[m.id] = i; });
+  var TRACK_NAME = {A:"A kern", B:"B wereld", C:"C overig"};
+  var STALE_DAYS = 0.25, WAIT_DAYS = 5, DONE_DAYS = 14;
+
+  var items = [], db = null, canWrite = true, loaded = false, loadTimer = null;
+  var me = store("tf_site_me") || "";
+  var filterWho = "all", filterMs = "", filterTrk = "", query = "", showGone = false;
+  var mobileCol = store("tf_site_col") || "todo";
+  if(mobileCol === "vraag") mobileCol = "todo";
+  var view = (function(v){ return v === "vragen" || v === "testen" ? v : "bord"; })(store("tf_site_view"));
+  var openId = null, queues = {};
+
+  function store(k, v){
+    try{ if(v === undefined) return localStorage.getItem(k); if(v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){}
+    return null;
+  }
+  function $(id){ return document.getElementById(id); }
+  function el(tag, attrs, kids){
+    var n = document.createElement(tag);
+    if(attrs) for(var k in attrs){
+      var v = attrs[k];
+      if(v === null || v === undefined || v === false) continue;
+      if(k === "text") n.textContent = v;
+      else if(k === "class") n.className = v;
+      else if(k.slice(0,2) === "on") n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? "" : v);
+    }
+    if(kids) (Array.isArray(kids) ? kids : [kids]).forEach(function(c){ if(c === null || c === undefined || c === false) return; n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function nowIso(){ return new Date().toISOString(); }
+  function days(iso){ if(!iso) return Infinity; var t = Date.parse(iso); if(isNaN(t)) return Infinity; return (Date.now() - t) / 86400000; }
+  function ago(iso){
+    var d = days(iso); if(d === Infinity) return "";
+    if(d < 1/24) return "net"; if(d < 1) return Math.round(d*24) + " u geleden"; if(d < 2) return "gisteren";
+    return Math.floor(d) + " d geleden";
+  }
+  var MONTHS = ["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
+  function dayLabel(ymd){ if(!ymd) return ""; var p = String(ymd).split("-"); if(p.length !== 3) return String(ymd); return (+p[2]) + " " + MONTHS[(+p[1])-1]; }
+  function str(v){ return typeof v === "string" ? v : (v === null || v === undefined ? "" : String(v)); }
+  function person(v){ v = str(v); return PEOPLE.indexOf(v) >= 0 ? v : ""; }
+  function codes(v){
+    if(Array.isArray(v)) return v.map(str).map(function(s){ return s.trim().toUpperCase(); }).filter(Boolean);
+    return str(v).split(/[\s,;]+/).map(function(s){ return s.trim().toUpperCase(); }).filter(Boolean);
+  }
+  function clean(d, id){
+    var st = str(d.status); if(st === "wacht") st = "todo"; if(!STATUS_NAME[st]) st = "nieuw";
+    var pr = +d.prio; if(!(pr === 1 || pr === 2 || pr === 3)) pr = 2;
+    var log = Array.isArray(d.log) ? d.log.filter(function(x){ return x && typeof x === "object"; }).slice(-40) : [];
+    var ms = str(d.milestone); if(MS_ORDER[ms] === undefined) ms = "";
+    var trk = str(d.track).toUpperCase(); if(!TRACK_NAME[trk]) trk = "";
+    return {id:id, code:str(d.code).toUpperCase(), title:str(d.title) || "(zonder titel)", detail:str(d.detail), status:st,
+      owner:person(d.owner), waitOn:person(d.waitOn), waitWhat:str(d.waitWhat), prio:pr, milestone:ms, track:trk,
+      after:codes(d.after), doneWhen:str(d.doneWhen), progress:Math.max(0, Math.min(100, Math.round(+d.progress || 0))),
+      eta:str(d.eta), createdBy:str(d.createdBy), created:str(d.created), updated:str(d.updated),
+      startedAt:str(d.startedAt), doneAt:str(d.doneAt), log:log,
+      actief: d.actief && typeof d.actief === "object" ? {at:str(d.actief.at), by:str(d.actief.by), waar:str(d.actief.waar)} : null,
+      images: Array.isArray(d.images) ? d.images.filter(function(x){ return typeof x === "string" && /^[a-z0-9_\-]+\.(jpg|jpeg|png|webp)$/i.test(x); }).slice(0, 8) : [],
+      context:str(d.context), vraag:str(d.vraag), antwoord:str(d.antwoord), voor:person(d.voor),
+      antwoorden: Array.isArray(d.antwoorden) ? d.antwoorden.map(str).filter(Boolean).slice(0, 6) : []};
+  }
+  function zoom(src){
+    var z = el("div", {class:"zoom", role:"dialog", "aria-label":"Plaatje groot", onclick:function(){ z.remove(); }}, el("img", {src: src, alt:""}));
+    document.body.appendChild(z);
+  }
+  function toast(msg){ var t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(function(){ t.hidden = true; }, 2200); }
+  function notice(msg){ var n = $("notice"); if(msg){ n.textContent = msg; n.hidden = false; } else n.hidden = true; }
+
+  /* ---------- volgorde ---------- */
+  function byCode(c){ for(var i = 0; i < items.length; i++) if(items[i].code === c) return items[i]; return null; }
+  function blockers(it){
+    return it.after.filter(function(c){ var o = byCode(c); return !o || o.status !== "klaar"; });
+  }
+  function ready(it){ return it.status === "todo" && !blockers(it).length; }
+  function msRank(it){ return MS_ORDER[it.milestone] === undefined ? 99 : MS_ORDER[it.milestone]; }
+
+  /* ---------- schrijven (GitHub: een bestand bord.json in de privé-repo van het bord; de pagina leest en schrijft het met de gedeelde code) ---------- */
+  function needMe(){ if(me) return true; $("meBox").classList.add("need"); toast("Kies eerst bovenaan wie je bent"); return false; }
+  var writing = Promise.resolve();
+  function serial(fn){ var next = writing.then(fn, fn); writing = next.catch(function(){}); return next; }
+  function writeErr(e){
+    var s = e && e.status;
+    if(s === 401){ askKey("De code werkt niet (meer). Vraag Ricardo om de nieuwe code."); }
+    else if(s === 403 || s === 404){ canWrite = false; notice("Met deze code kun je het bord niet aanpassen. Vraag Ricardo om de code met schrijfrechten."); render(); }
+    else toast("Opslaan lukte niet (" + (e && e.message ? e.message : "?") + "). Probeer het nog eens.");
+  }
+  /* een wijziging: het nieuwste bord ophalen, de wijziging toepassen, terugschrijven met de sha; botst het met een ander, dan opnieuw */
+  function save(mutate, message){
+    if(!db || !canWrite){ toast("Opslaan kan hier niet"); return Promise.resolve(false); }
+    return serial(function(){
+      var tries = 0;
+      function attempt(){
+        tries++;
+        return fetchBoard(true).then(function(r){
+          var data = r.data;
+          if(!data.items || typeof data.items !== "object") data.items = {};
+          var ok = mutate(data.items);
+          if(ok === false) return false;
+          data.bijgewerkt = nowIso();
+          return putBoard(data, r.sha, message).then(function(sha){
+            boardSha = sha; applyBoard(data, true); return true;
+          }, function(e){
+            if((e.status === 409 || e.status === 422) && tries < 5) return attempt();
+            throw e;
+          });
+        });
+      }
+      return attempt().catch(function(e){ writeErr(e); return false; });
+    });
+  }
+  function patch(id, data, logText){
+    var label = (function(){ var it = find(id); return it && it.code ? it.code : id; })();
+    return save(function(all){
+      var cur = all[id]; if(!cur) return false;
+      var now = nowIso();
+      for(var k in data) cur[k] = data[k];
+      cur.updated = now;
+      if(logText){
+        var log = Array.isArray(cur.log) ? cur.log.slice(-39) : [];
+        log.push({at:now, by: me || "?", text: logText});
+        cur.log = log;
+      }
+      return true;
+    }, "[" + (me || "?") + "][bord] " + label + ": " + (logText || "bewerkt"));
+  }
+  function create(data){
+    var now = nowIso();
+    var id = data.code ? data.code.toLowerCase().replace(/\./g, "-") : "x-" + Math.random().toString(16).slice(2, 10);
+    var body = {code:data.code || "", title:data.title, detail:data.detail || "", status:data.status || "nieuw", owner:data.owner || "",
+      waitOn:"", waitWhat:"", prio:data.prio || 2, milestone:data.milestone || "", track:data.track || "", after:data.after || [],
+      doneWhen:data.doneWhen || "", progress:0, eta:data.eta || "", createdBy: me || "?", created: now, updated: now,
+      startedAt: data.status === "bezig" ? now : "", doneAt:"", images:[], log:[{at:now, by: me || "?", text:"Aangemaakt"}]};
+    return save(function(all){
+      if(all[id]) id = id + "-" + Math.random().toString(16).slice(2, 6);
+      all[id] = body; return true;
+    }, "[" + (me || "?") + "][bord] nieuw: " + (data.code ? data.code + " " : "") + data.title);
+  }
+  function remove(id){
+    var it = find(id);
+    return save(function(all){ if(!all[id]) return false; delete all[id]; return true; },
+      "[" + (me || "?") + "][bord] verwijderd: " + (it ? (it.code ? it.code + " " : "") + it.title : id));
+  }
+
+  function claim(it){
+    if(!needMe()) return;
+    var b = blockers(it);
+    var note = "Opgepakt door " + me + (b.length ? " (nog niet klaar: " + b.join(", ") + ")" : "");
+    patch(it.id, {status:"bezig", owner:me, startedAt: it.startedAt || nowIso(), waitOn:"", waitWhat:""}, note).then(function(ok){ if(ok) toast("Bezig: " + it.title); });
+  }
+  function finish(it){ if(!needMe()) return; patch(it.id, {status:"klaar", progress:100, doneAt: nowIso(), waitOn:"", waitWhat:""}, "Klaar").then(function(ok){ if(ok) toast("Afgevinkt"); }); }
+  function resume(it){ if(!needMe()) return; patch(it.id, {waitOn:"", waitWhat:""}, "Wacht niet meer").then(function(ok){ if(ok) toast("Wacht niet meer"); }); }
+  function plan(it){ if(!needMe()) return; patch(it.id, {status:"todo"}, "Ingepland").then(function(ok){ if(ok) toast("Naar Te doen"); }); }
+  function shelve(it){ if(!needMe()) return; patch(it.id, {status:"weg"}, "Weggezet").then(function(ok){ if(ok) toast("Weggezet (terug te halen via Weggezet tonen)"); }); }
+
+  /* ---------- filteren ---------- */
+  function find(id){ for(var i = 0; i < items.length; i++) if(items[i].id === id) return items[i]; return null; }
+  function matches(it){
+    if(filterWho !== "all" && it.owner !== filterWho && it.waitOn !== filterWho) return false;
+    if(filterMs && it.milestone !== filterMs) return false;
+    if(filterTrk && it.track !== filterTrk) return false;
+    if(query){
+      var q = query.toLowerCase();
+      var hay = (it.code + " " + it.title + " " + it.detail + " " + it.milestone + " " + it.owner + " " + it.doneWhen).toLowerCase();
+      if(hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  }
+  function colItems(col){
+    return items.filter(function(it){
+      if(col === "klaar") return it.status === "klaar" && (showGone || days(it.doneAt || it.updated) <= DONE_DAYS) && matches(it);
+      if(col === "nieuw") return (it.status === "nieuw" || (showGone && it.status === "weg")) && matches(it);
+      return it.status === col && matches(it);
+    }).sort(function(a, b){
+      if(col === "klaar") return Date.parse(b.doneAt || b.updated || 0) - Date.parse(a.doneAt || a.updated || 0);
+      if(a.status !== b.status) return a.status === "weg" ? 1 : -1;
+      if(col === "todo"){ var ra = ready(a) ? 0 : 1, rb = ready(b) ? 0 : 1; if(ra !== rb) return ra - rb; }
+      if(msRank(a) !== msRank(b)) return msRank(a) - msRank(b);
+      if(a.prio !== b.prio) return a.prio - b.prio;
+      return a.code < b.code ? -1 : a.code > b.code ? 1 : 0;
+    });
+  }
+
+  /* ---------- tekenen ---------- */
+  function whoChip(it){
+    if((it.status === "todo" || it.status === "bezig" || it.status === "vraag") && it.waitOn) return el("span", {class:"who " + it.waitOn, text:"wacht op " + it.waitOn});
+    if(it.owner) return el("span", {class:"who " + it.owner, text: it.owner});
+    if(it.status === "todo") return el("span", {class:"who vrij", text:"vrij"});
+    return null;
+  }
+  function lastAct(it){ var l = it.log[it.log.length - 1], t = l ? l.at : it.updated;
+    if(it.actief && it.actief.at && Date.parse(it.actief.at) > Date.parse(t || 0)) t = it.actief.at; return t; }
+  function hoursText(d){ var h = d * 24; return h < 48 ? Math.floor(h) + " u" : Math.floor(d) + " d"; }
+  function minutesAgo(iso){ var t = Date.parse(iso); return isNaN(t) ? Infinity : (Date.now() - t) / 60000; }
+  function lastLog(it){ var l = it.log[it.log.length - 1]; return l && l.text && l.text !== "Aangemaakt" ? l : null; }
+
+  function card(it){
+    var b = blockers(it);
+    var blocked = (it.status === "todo" || it.status === "nieuw") && b.length;
+    var c = el("article", {class:"card p" + it.prio + (blocked ? " blocked" : ""), "data-id": it.id});
+    c.appendChild(el("div", {class:"card-top"}, [
+      it.code ? el("span", {class:"num", text: it.code}) : null,
+      it.track ? el("span", {class:"trk " + it.track, text: it.track}) : null,
+      it.images.length ? el("span", {class:"tag", text: it.images.length + (it.images.length === 1 ? " plaatje" : " plaatjes")}) : null,
+      it.status === "weg" ? el("span", {class:"tag", text:"weggezet"}) : null,
+      whoChip(it)
+    ]));
+    c.appendChild(el("h3", null, el("button", {type:"button", text: it.title, onclick: function(){ openSheet(it.id); }})));
+    if(it.status === "bezig"){
+      var bar = el("div", {class:"progress", role:"progressbar", "aria-valuenow": String(it.progress), "aria-valuemin":"0", "aria-valuemax":"100", "aria-label":"Voortgang"});
+      var fill = el("i"); fill.style.width = it.progress + "%"; bar.appendChild(fill); c.appendChild(bar);
+      var l = lastLog(it), bits = [it.progress + "%"];
+      if(it.eta) bits.push("klaar ± " + dayLabel(it.eta));
+      bits.push("stand " + (l ? ago(l.at) : ago(it.updated)));
+      c.appendChild(el("div", {class:"meta", text: bits.join(" · ")}));
+      if(it.actief && minutesAgo(it.actief.at) < 30) c.appendChild(el("div", {class:"live", text:"● " + it.actief.by + (it.actief.waar ? " in " + it.actief.waar : "") + " · " + Math.max(1, Math.round(minutesAgo(it.actief.at))) + " min geleden"}));
+      if(days(lastAct(it)) > STALE_DAYS) c.appendChild(el("span", {class:"flag", text: hoursText(days(lastAct(it))) + " niets"}));
+    }
+    if(blocked) c.appendChild(el("div", {class:"after"}, ["Eerst klaar: ", el("b", {text: b.join(", ")})]));
+    if((it.status === "todo" || it.status === "bezig" || it.status === "vraag") && it.waitOn){
+      c.appendChild(el("div", {class:"wait"}, [el("b", {text:"Wacht op " + it.waitOn + ": "}), it.waitWhat || "(waarop?)"]));
+      if(days(it.updated) > WAIT_DAYS) c.appendChild(el("span", {class:"flag bad", text:"wacht al " + Math.floor(days(it.updated)) + " d"}));
+    }
+    if(it.status === "klaar") c.appendChild(el("div", {class:"meta", text:"Klaar " + ago(it.doneAt || it.updated) + (it.owner ? " · " + it.owner : "")}));
+    else {
+      var ll = lastLog(it);
+      if(ll && ll.text.indexOf("Opgepakt") !== 0) c.appendChild(el("div", {class:"last", text: ll.text}));
+      else if(it.doneWhen && it.status !== "bezig") c.appendChild(el("div", {class:"done-when", text:"Klaar als: " + it.doneWhen}));
+    }
+    if(canWrite && db){
+      var acts = el("div", {class:"actions"});
+      if(it.status === "nieuw"){
+        acts.appendChild(el("button", {type:"button", class:"btn small", text:"Inplannen", onclick:function(){ plan(it); }}));
+        acts.appendChild(el("button", {type:"button", class:"btn small ghost", text:"Weg", onclick:function(){ shelve(it); }}));
+      } else if(it.status === "weg"){
+        acts.appendChild(el("button", {type:"button", class:"btn small", text:"Terughalen", onclick:function(){ plan(it); }}));
+      } else if(it.status === "todo"){
+        acts.appendChild(el("button", {type:"button", class:"btn small " + (blocked ? "ghost" : "primary"), text: blocked ? "Toch oppakken" : "Ik pak dit op", onclick:function(){ claim(it); }}));
+      } else if(it.status === "bezig"){
+        acts.appendChild(el("button", {type:"button", class:"btn small", text:"Stand", onclick:function(){ openSheet(it.id, "stand"); }}));
+        acts.appendChild(el("button", {type:"button", class:"btn small ok", text:"Klaar", onclick:function(){ finish(it); }}));
+      }
+      if((it.status === "todo" || it.status === "bezig") && it.waitOn) acts.appendChild(el("button", {type:"button", class:"btn small", text:"Wacht niet meer", onclick:function(){ resume(it); }}));
+      if(acts.childNodes.length) c.appendChild(acts);
+    }
+    return c;
+  }
+
+  function renderRoad(){
+    var box = $("road"); box.textContent = "";
+    var current = null;
+    MILESTONES.forEach(function(m){
+      var all = items.filter(function(it){ return it.milestone === m.id && it.status !== "weg"; });
+      var done = all.filter(function(it){ return it.status === "klaar"; }).length;
+      if(current === null && all.length && done < all.length) current = m.id;
+    });
+    MILESTONES.forEach(function(m){
+      var all = items.filter(function(it){ return it.milestone === m.id && it.status !== "weg"; });
+      var done = all.filter(function(it){ return it.status === "klaar"; }).length;
+      var pct = all.length ? Math.round(100 * done / all.length) : 0;
+      var cls = "ms" + (m.id === current ? " now" : "") + (all.length && done === all.length ? " done" : "");
+      var b = el("button", {type:"button", class:cls, "aria-pressed": String(filterMs === m.id), title:"Toon alleen " + m.id,
+        onclick:function(){ filterMs = filterMs === m.id ? "" : m.id; $("msSel").value = filterMs; render(); }}, [
+        el("span", {class:"code", text: m.id + (m.id === current ? " · nu" : "")}),
+        el("b", {text: m.name}),
+        el("small", {text: all.length ? done + " van " + all.length + " klaar" : m.sub}),
+        el("span", {class:"bar"}, (function(){ var i = el("i"); i.style.width = pct + "%"; return i; })())
+      ]);
+      box.appendChild(b);
+    });
+  }
+
+  function renderPeople(){
+    var box = $("people"); box.textContent = "";
+    PEOPLE.forEach(function(p){
+      var busy = items.filter(function(it){ return it.status === "bezig" && it.owner === p; }).sort(function(a,b){ return a.prio - b.prio; });
+      var waiting = items.filter(function(it){ return (it.status === "todo" || it.status === "bezig" || it.status === "vraag") && it.waitOn === p; });
+      var todo = items.filter(function(it){ return it.status === "todo" && it.owner === p; });
+      var done = items.filter(function(it){ return it.status === "klaar" && it.owner === p && days(it.doneAt || it.updated) <= 7; });
+      var stale = busy.filter(function(it){ return days(lastAct(it)) > STALE_DAYS; });
+      var panel = el("section", {class:"person " + (p === "Ricardo" ? "r" : "m")});
+      panel.appendChild(el("div", {class:"person-head"}, [
+        el("h2", {text: p}),
+        el("div", {class:"stats"}, [
+          el("span", null, [el("b", {text:String(busy.length)}), "bezig"]),
+          el("span", null, [el("b", {text:String(todo.length)}), "te doen"]),
+          el("button", {type:"button", title:"Laat zien wat op " + p + " wacht", onclick:function(){ filterWho = p; mobileCol = "todo"; render(); }}, [el("b", {text:String(waiting.length)}), "wacht op " + p]),
+          el("span", null, [el("b", {text:String(done.length)}), "klaar (7 d)"])
+        ])
+      ]));
+      var now = el("div", {class:"now"});
+      if(!busy.length) now.appendChild(el("div", {class:"empty-now", text: p + " heeft nu niets op Bezig staan."}));
+      busy.forEach(function(it){
+        var l = lastLog(it);
+        var sub = [it.eta ? "klaar ± " + dayLabel(it.eta) : "nog geen schatting", "stand " + (l ? ago(l.at) : ago(it.updated))];
+        if(l && l.text.indexOf("Opgepakt") !== 0) sub.unshift(l.text);
+        now.appendChild(el("button", {type:"button", class:"now-item", onclick:function(){ openSheet(it.id); }}, [
+          el("span", {text: (it.code ? it.code + " · " : "") + it.title}), el("em", {class:"pct", text: it.progress + "%"}), el("small", {text: sub.join(" · ")})
+        ]));
+      });
+      panel.appendChild(now);
+      if(stale.length) panel.appendChild(el("span", {class:"flag", text: stale.length + " al 6+ uur niets"}));
+      box.appendChild(panel);
+    });
+    var cand = items.filter(function(it){ return ready(it) && (!it.owner || it.owner === me); }).sort(function(a,b){
+      var ma = a.owner === me && me ? 0 : 1, mb = b.owner === me && me ? 0 : 1;
+      return ma - mb || msRank(a) - msRank(b) || a.prio - b.prio || (a.code < b.code ? -1 : 1);
+    });
+    var list = cand.slice(0, 5);
+    var fp = el("section", {class:"free"}, [
+      el("h2", {text:"Niks te doen?"}),
+      el("p", {text: list.length ? "Dit kan nu beginnen (alles wat eerst moet is klaar)" + (me ? ", van jou of vrij:" : ". Kies bovenaan wie je bent:") : "Niets kan nu beginnen: maak eerst af wat op Bezig staat, of sorteer Nieuw."})
+    ]);
+    list.forEach(function(it){
+      fp.appendChild(el("div", {class:"free-row"}, [
+        it.code ? el("span", {class:"num", text: it.code, style:"flex:none"}) : null,
+        it.track ? el("span", {class:"trk " + it.track, text: it.track, style:"flex:none"}) : null,
+        el("span", {class:"t", text: it.title, title: it.title}),
+        canWrite && db ? el("button", {type:"button", class:"btn small primary", text:"Pak op", onclick:function(){ claim(it); }}) : null
+      ]));
+    });
+    box.appendChild(fp);
+  }
+
+  function renderBoard(){
+    var board = $("board"); board.textContent = "";
+    var tabs = $("tabs"); tabs.textContent = "";
+    COLS.forEach(function(col){
+      var list = colItems(col.id);
+      var shown = col.id === "nieuw" ? list.filter(function(it){ return it.status !== "weg"; }).length : list.length;
+      tabs.appendChild(el("button", {type:"button", "aria-pressed": String(mobileCol === col.id), onclick:function(){ mobileCol = col.id; store("tf_site_col", col.id); renderBoard(); }},
+        [col.name, el("span", {class:"n", text:String(shown)})]));
+      var c = el("section", {class:"col" + (mobileCol === col.id ? " on" : ""), "data-col": col.id, "aria-label": col.name});
+      c.appendChild(el("div", {class:"col-head"}, [el("h2", null, [col.name, el("span", {class:"n", text:String(shown)})]), el("p", {text: col.hint})]));
+      var cards = el("div", {class:"cards"});
+      if(!loaded) cards.appendChild(el("div", {class:"col-empty", text:"Laden…"}));
+      else if(!list.length) cards.appendChild(el("div", {class:"col-empty", text: emptyText(col.id)}));
+      list.forEach(function(it){ cards.appendChild(card(it)); });
+      c.appendChild(cards); board.appendChild(c);
+    });
+  }
+  function emptyText(col){
+    if(query || filterMs || filterTrk || filterWho !== "all") return "Niets dat bij je filter past.";
+    return {nieuw:"Leeg. Een nieuwe taak komt hier eerst.", todo:"Niets ingepland.", bezig:"Niemand is ergens mee bezig.", klaar:"Nog niets afgevinkt de laatste 14 dagen."}[col];
+  }
+  function renderBar(){
+    var sel = $("msSel"), cur = sel.value;
+    while(sel.options.length > 1) sel.remove(1);
+    MILESTONES.forEach(function(m){ sel.appendChild(el("option", {value:m.id, text:m.id + " " + m.name})); });
+    sel.value = filterMs || cur;
+  }
+  function renderMe(){
+    document.querySelectorAll("#meBox button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-who") === me)); });
+    document.querySelectorAll(".bar .seg button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-filter") === filterWho)); });
+    $("addBtn").disabled = !(db && canWrite);
+  }
+  /* ---------- de vragen: alleen de open vragen, per persoon: context, vraag, antwoorden ---------- */
+  /* Maurice, 4 dec 2026: "naast de vragen tab een test tab": een test is een vraag met soort "test" (bord.py test); de tab Testen toont
+     ze met wat je moet doen en de knoppen werkt / werkt niet / later; de tab Vragen toont alleen de gewone vragen */
+  function openVragen(p, tests){
+    return items.filter(function(it){ return it.status === "vraag" && !it.antwoord && (it.voor || it.waitOn || it.owner) === p && ((it.soort === "test") === !!tests); })
+      .sort(function(a, b){ return Date.parse(a.created || 0) - Date.parse(b.created || 0); });
+  }
+  /* Maurice, 4 dec 2026: "Ik wil graag optie om meerdere opties aan te vinken". Je vinkt een of meer antwoorden aan en tikt Verstuur;
+     het veld antwoord wordt dan "a" of "a,c" (bord.py vragen leest beide). De vinkjes blijven staan als het bord opnieuw tekent. */
+  /* Maurice, 4 dec 2026: "Ik probeer een antwoord in te geven maar er verschijnt geen tekst vak" (bij "Iets anders"): onder de
+     antwoorden staat altijd een tekstvak. Je tekst gaat mee als het veld toelichting; alleen tekst zonder vinkje mag ook (antwoord "eigen"). */
+  var keuzes = {}, teksten = {};
+  function optieTekst(a, letter){ return a.indexOf(letter + ") ") === 0 ? a : letter + ") " + a; }
+  function beantwoord(it, letters, opties){
+    var eigen = String(teksten[it.id] || "").trim().slice(0, 2000);
+    if(!needMe() || (!letters.length && !eigen)) return;
+    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    var tekst = letters.map(function(l){ return optieTekst(opties[l.charCodeAt(0) - 97] || "", l); }).join(" + ");
+    if(eigen) tekst = (tekst ? tekst + " | " : "") + eigen;
+    patch(it.id, {antwoord: letters.length ? letters.join(",") : "eigen", toelichting: eigen, antwoordDoor: me, antwoordOm: nowIso()}, "Antwoord: " + tekst).then(function(ok){
+      if(ok){ delete keuzes[it.id]; delete teksten[it.id]; toast("Antwoord opgeslagen"); }
+    });
+  }
+  function renderViews(){
+    var nav = $("views"); nav.textContent = "";
+    var tel = {vragen: openVragen("Maurice").length + openVragen("Ricardo").length, testen: openVragen("Maurice", true).length + openVragen("Ricardo", true).length};
+    [["bord", "Bord"], ["vragen", "Vragen"], ["testen", "Testen"]].forEach(function(v){
+      nav.appendChild(el("button", {type:"button", "aria-pressed": String(view === v[0]), onclick:function(){ view = v[0]; store("tf_site_view", view); render(); }},
+        [v[1], tel[v[0]] ? el("span", {class:"n", text:String(tel[v[0]])}) : null]));
+    });
+    $("bordDeel").hidden = view !== "bord";
+    $("vragen").hidden = view !== "vragen";
+    $("testen").hidden = view !== "testen";
+  }
+  function renderVragen(){ renderLijst($("vragen"), false); renderLijst($("testen"), true); }
+  function renderLijst(box, tests){
+    /* het bord tekent elke paar seconden opnieuw: niet terwijl je in een tekstvak typt (anders klapt op de telefoon het toetsenbord dicht) */
+    var bezig = document.activeElement;
+    if(bezig && bezig.classList && bezig.classList.contains("eigen") && box.contains(bezig)) return;
+    box.textContent = "";
+    PEOPLE.slice().sort(function(a, b){ return a === me ? -1 : b === me ? 1 : 0; }).forEach(function(p){
+      box.appendChild(el("h2", {text:(tests ? "Nog te testen voor " : "Open vragen voor ") + p}));
+      var lijst = openVragen(p, tests);
+      if(!lijst.length){ box.appendChild(el("p", {class:"leeg", text: loaded ? (tests ? "Niets te testen." : "Geen open vragen.") : "Laden…"})); return; }
+      lijst.forEach(function(it){
+        var opties = it.antwoorden.length ? it.antwoorden : ["Ja", "Nee"];
+        var kan = !!(db && canWrite);
+        keuzes[it.id] = keuzes[it.id] || [];
+        var ant = el("div", {class:"ant"});
+        var knop = el("button", {type:"button", onclick:function(){ beantwoord(it, keuzes[it.id], opties); }}, "Verstuur");
+        var hint = el("span", {class:"hint"});
+        var vak = el("textarea", {class:"eigen", placeholder:"Typ hier je eigen antwoord of een toelichting (hoeft niet)", rows:"3", "aria-label":"Eigen antwoord of toelichting"});
+        vak.value = teksten[it.id] || "";
+        vak.disabled = !kan;
+        vak.addEventListener("input", function(){ teksten[it.id] = vak.value; stand(); });
+        function stand(){
+          var n = keuzes[it.id].length, t = !!String(teksten[it.id] || "").trim();
+          knop.disabled = !kan || !(n || t);
+          hint.textContent = (n > 1 ? n + " antwoorden aangevinkt" : n ? "1 antwoord aangevinkt" : t ? "Alleen je eigen tekst" : "Vink aan of typ een antwoord") + (n && t ? " + je tekst" : "");
+        }
+        opties.forEach(function(a, i){
+          var letter = String.fromCharCode(97 + i);
+          var vink = el("span", {class:"vink", "aria-hidden":"true"});
+          var b = el("button", {type:"button", disabled: !kan, onclick:function(){
+            var k = keuzes[it.id], j = k.indexOf(letter);
+            if(j >= 0) k.splice(j, 1); else { k.push(letter); k.sort(); }
+            zet(); stand();
+          }}, [vink, optieTekst(a, letter)]);
+          function zet(){ var aan = keuzes[it.id].indexOf(letter) >= 0; b.setAttribute("aria-pressed", String(aan)); vink.textContent = aan ? "☑" : "☐"; }
+          zet();
+          ant.appendChild(b);
+        });
+        stand();
+        box.appendChild(el("div", {class:"vraag"}, [
+          tests ? el("p", {class:"q", text: it.vraag || it.title}) : null,
+          it.context ? el("p", {class:"ctx", text: (tests ? "Zo: " : "") + it.context}) : null,
+          tests ? null : el("p", {class:"q", text: it.vraag || it.title}),
+          ant,
+          vak,
+          el("div", {class:"stuur"}, [knop, hint])
+        ]));
+      });
+    });
+  }
+  function render(){
+    renderMe(); renderViews(); renderVragen(); renderRoad(); renderPeople(); renderBar(); renderBoard();
+    if(openId && openId.slice(0, 2) !== "__"){ var it = find(openId); if(!it) closeSheet(); }
+  }
+
+  /* ---------- het detailscherm ---------- */
+  function field(label, input, id){ return el("label", {for:id}, [label, input]); }
+  function selectEl(id, opts, val){ var s = el("select", {id:id}); opts.forEach(function(o){ s.appendChild(el("option", {value:o[0], text:o[1]})); }); s.value = val; return s; }
+  function openSheet(id, focus){
+    openId = id;
+    var isNew = id === "__new";
+    var it = isNew ? {code:"", title:"", detail:"", status:"nieuw", owner:"", waitOn:"", waitWhat:"", prio:2, milestone:filterMs || "", track:filterTrk || "", after:[], doneWhen:"", progress:0, eta:"", log:[]} : find(id);
+    if(!it) return;
+    var ov = $("overlay"); ov.textContent = ""; ov.hidden = false;
+    var ro = !(db && canWrite);
+    var sh = el("div", {class:"sheet", role:"dialog", "aria-modal":"true", "aria-labelledby":"sheetTitle"});
+    sh.appendChild(el("div", {class:"sheet-head"}, [
+      el("div", null, [
+        el("h2", {id:"sheetTitle", text: isNew ? "Nieuwe taak" : (it.code ? it.code + " · " : "") + STATUS_NAME[it.status]}),
+        !isNew && it.createdBy ? el("p", {class:"hint", text:"Aangemaakt door " + it.createdBy + (it.created ? " · " + ago(it.created) : "")}) : null
+      ]),
+      el("button", {type:"button", class:"close", "aria-label":"Sluiten", text:"×", onclick: closeSheet})
+    ]));
+    if(!isNew && (it.detail || it.images.length || it.code)){
+      var ex = el("section", {class:"explain", "aria-label":"Uitleg"});
+      ex.appendChild(el("h3", {text: it.title}));
+      if(it.images.length){
+        var g = el("div", {class:"imgs"});
+        it.images.forEach(function(n){
+          g.appendChild(el("button", {type:"button", title:"Groot bekijken", "aria-label":"Plaatje " + n + " groot bekijken", onclick:function(){ zoomImg(n); }},
+            imgEl(n)));
+        });
+        ex.appendChild(g);
+      }
+      if(it.detail) ex.appendChild(el("div", {class:"text", text: it.detail}));
+      if(it.doneWhen) ex.appendChild(el("div", {class:"done"}, [el("b", {text:"Klaar als: "}), it.doneWhen]));
+      if(it.code) ex.appendChild(el("div", {class:"more"}, el("button", {type:"button", class:"btn small", text:"Hele taak lezen (takenpakket)", onclick:function(){ openTakenpakket(it.code); }})));
+      sh.appendChild(ex);
+    }
+    var f = el("div", {class:"form"});
+    var tTitle = el("input", {id:"fTitle", type:"text", value: it.title, maxlength:"160", placeholder:"Kort: wat moet er gebeuren?"});
+    var tDetail = el("textarea", {id:"fDetail", placeholder:"Wat en waarom"}); tDetail.value = it.detail;
+    var tDone = el("input", {id:"fDone", type:"text", value: it.doneWhen, placeholder:"bv. 8 van 10 vreemden snappen het zonder hulp"});
+    var sOwner = selectEl("fOwner", [["","Vrij (nog niemand)"],["Ricardo","Ricardo"],["Maurice","Maurice"]], it.owner);
+    var sStatus = selectEl("fStatus", COLS.map(function(c){ return [c.id, c.name]; }).concat([["weg","Weg (niet meer nodig)"]]), it.status);
+    var sPrio = selectEl("fPrio", [["1","Hoog"],["2","Normaal"],["3","Later"]], String(it.prio));
+    var sMs = selectEl("fMs", [["","(geen)"]].concat(MILESTONES.map(function(m){ return [m.id, m.id + " " + m.name]; })), it.milestone);
+    var sTrk = selectEl("fTrk", [["","(geen)"],["A","A kern en techniek"],["B","B wereld en beleving"],["C","C overig"]], it.track);
+    var tCode = el("input", {id:"fCode", type:"text", value: it.code, maxlength:"12", placeholder:"bv. M1.3"});
+    var tAfter = el("input", {id:"fAfter", type:"text", value: it.after.join(", "), placeholder:"codes, bv. M1.2, M1.3"});
+    f.appendChild(field("Titel", tTitle, "fTitle"));
+    f.appendChild(field(isNew ? "Wat en waarom" : "Uitleg aanpassen", tDetail, "fDetail"));
+    f.appendChild(field("Klaar als", tDone, "fDone"));
+    f.appendChild(el("div", {class:"row3"}, [field("Code", tCode, "fCode"), field("Mijlpaal", sMs, "fMs"), field("Spoor", sTrk, "fTrk")]));
+    f.appendChild(field("Eerst klaar (na)", tAfter, "fAfter"));
+    f.appendChild(el("div", {class:"row3"}, [field("Van wie", sOwner, "fOwner"), field("Bak", sStatus, "fStatus"), field("Prioriteit", sPrio, "fPrio")]));
+    var waitBox = el("div", {class:"row2"});
+    var sWaitOn = selectEl("fWaitOn", [["","Niemand"],["Ricardo","Ricardo"],["Maurice","Maurice"]], it.waitOn);
+    var tWaitWhat = el("input", {id:"fWaitWhat", type:"text", value: it.waitWhat, placeholder:"bv. zijn keuze tussen A en B"});
+    waitBox.appendChild(field("Wacht op", sWaitOn, "fWaitOn")); waitBox.appendChild(field("Waarop", tWaitWhat, "fWaitWhat"));
+    f.appendChild(waitBox);
+    var standBox = el("div", {class:"form"});
+    var rProg = el("input", {id:"fProg", type:"range", min:"0", max:"100", step:"5", value:String(it.progress)});
+    var oProg = el("output", {for:"fProg", text: it.progress + "%"});
+    rProg.addEventListener("input", function(){ oProg.textContent = rProg.value + "%"; });
+    var tEta = el("input", {id:"fEta", type:"date", value: it.eta});
+    var tNote = el("input", {id:"fNote", type:"text", placeholder:"Stand van vandaag (komt in de geschiedenis)"});
+    standBox.appendChild(el("div", {class:"row2"}, [el("label", {for:"fProg"}, ["Voortgang", el("div", {class:"range-row"}, [rProg, oProg])]), field("Verwacht klaar", tEta, "fEta")]));
+    if(!isNew) standBox.appendChild(field("Stand", tNote, "fNote"));
+    f.appendChild(standBox);
+    function sync(){ waitBox.hidden = !(sStatus.value === "todo" || sStatus.value === "bezig"); standBox.hidden = sStatus.value !== "bezig"; }
+    sStatus.addEventListener("change", sync); sync();
+    sh.appendChild(f);
+    if(ro){ [tTitle,tDetail,tDone,sOwner,sStatus,sPrio,sMs,sTrk,tCode,tAfter,sWaitOn,tWaitWhat,rProg,tEta,tNote].forEach(function(x){ x.disabled = true; }); }
+
+    var acts = el("div", {class:"sheet-actions"});
+    if(!ro){
+      var left = el("div", {class:"grp"}), right = el("div", {class:"grp"});
+      var saveBtn = el("button", {type:"button", class:"btn primary", text: isNew ? "Toevoegen" : "Opslaan"});
+      saveBtn.addEventListener("click", function(){
+        if(!needMe()) return;
+        var title = tTitle.value.trim();
+        if(!title){ tTitle.focus(); toast("Geef de taak een titel"); return; }
+        var code = tCode.value.trim().toUpperCase();
+        if(code){ var other = byCode(code); if(other && other.id !== it.id){ tCode.focus(); toast("De code " + code + " bestaat al"); return; } }
+        var st = sStatus.value;
+        var data = {code:code, title:title, detail:tDetail.value.trim(), doneWhen:tDone.value.trim(), status:st, owner:sOwner.value,
+          prio:+sPrio.value, milestone:sMs.value, track:sTrk.value, after:codes(tAfter.value)};
+        if(st === "todo" || st === "bezig"){ data.waitOn = sWaitOn.value; data.waitWhat = sWaitOn.value ? tWaitWhat.value.trim() : ""; } else { data.waitOn = ""; data.waitWhat = ""; }
+        if(st === "bezig"){ data.progress = +rProg.value; data.eta = tEta.value; if(!data.owner) data.owner = me; }
+        saveBtn.disabled = true;
+        if(isNew){ create(data).then(function(ok){ saveBtn.disabled = false; if(ok){ toast("Toegevoegd aan " + STATUS_NAME[st]); closeSheet(); } }); return; }
+        var notes = [];
+        if(st !== it.status) notes.push("Naar " + STATUS_NAME[st]);
+        if(st === "bezig" && +rProg.value !== it.progress) notes.push(rProg.value + "%");
+        if(st === "bezig" && tEta.value && tEta.value !== it.eta) notes.push("klaar ± " + dayLabel(tEta.value));
+        if((st === "todo" || st === "bezig") && sWaitOn.value && (sWaitOn.value !== it.waitOn || tWaitWhat.value.trim() !== it.waitWhat)) notes.push("Wacht op " + sWaitOn.value + (tWaitWhat.value.trim() ? ": " + tWaitWhat.value.trim() : ""));
+        if(tNote.value.trim()) notes.push(tNote.value.trim());
+        if(st === "bezig" && it.status !== "bezig" && !it.startedAt) data.startedAt = nowIso();
+        if(st === "klaar" && it.status !== "klaar"){ data.doneAt = nowIso(); data.progress = 100; }
+        patch(it.id, data, notes.length ? notes.join(" · ") : "Bewerkt").then(function(ok){ saveBtn.disabled = false; if(ok){ toast("Opgeslagen"); closeSheet(); } });
+      });
+      right.appendChild(saveBtn);
+      if(!isNew){
+        if(it.status === "todo" || it.status === "nieuw") left.appendChild(el("button", {type:"button", class:"btn", text:"Ik pak dit op", onclick:function(){ claim(it); closeSheet(); }}));
+        if(it.status !== "klaar") left.appendChild(el("button", {type:"button", class:"btn ok", text:"Klaar", onclick:function(){ finish(it); closeSheet(); }}));
+        var del = el("button", {type:"button", class:"btn ghost danger", text:"Verwijderen"});
+        del.addEventListener("click", function(){
+          if(del.getAttribute("data-sure") !== "1"){ del.setAttribute("data-sure","1"); del.textContent = "Zeker? Klik nog eens"; return; }
+          remove(it.id).then(function(ok){ if(ok){ toast("Verwijderd"); closeSheet(); } });
+        });
+        left.appendChild(del);
+      }
+      acts.appendChild(left); acts.appendChild(right); sh.appendChild(acts);
+    } else {
+      sh.appendChild(el("p", {class:"hint", text:"Alleen bekijken: verbind met de code (knop Code bovenaan) om aan te passen."}));
+    }
+    if(!isNew){
+      var waitingOnMe = items.filter(function(o){ return it.code && o.after.indexOf(it.code) >= 0 && o.status !== "klaar" && o.status !== "weg"; });
+      if(waitingOnMe.length) sh.appendChild(el("p", {class:"hint", style:"margin-top:10px", text:"Hierop wachten: " + waitingOnMe.map(function(o){ return o.code || o.title; }).join(", ")}));
+    }
+    if(!isNew && it.log.length){
+      var ul = el("ul");
+      it.log.slice().reverse().forEach(function(x){ ul.appendChild(el("li", null, [el("small", {text: x.at ? ago(x.at) : ""}), el("span", null, [el("span", {class:"by", text: str(x.by) + ": "}), str(x.text)])])); });
+      sh.appendChild(el("div", {class:"log"}, [el("h3", {text:"Geschiedenis"}), ul]));
+    }
+    ov.appendChild(sh);
+    setTimeout(function(){ (focus === "stand" && !tNote.disabled ? tNote : (isNew ? tTitle : sh.querySelector(".close"))).focus(); }, 30);
+  }
+  function closeSheet(){ openId = null; var ov = $("overlay"); ov.hidden = true; ov.textContent = ""; }
+  $("overlay").addEventListener("click", function(e){ if(e.target === $("overlay")) closeSheet(); });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && openId) closeSheet(); });
+
+  /* ---------- bediening ---------- */
+  document.querySelectorAll("#meBox button").forEach(function(b){ b.addEventListener("click", function(){ me = b.getAttribute("data-who"); store("tf_site_me", me); $("meBox").classList.remove("need"); render(); }); });
+  document.querySelectorAll(".bar .seg button").forEach(function(b){ b.addEventListener("click", function(){ filterWho = b.getAttribute("data-filter"); render(); }); });
+  $("msSel").addEventListener("change", function(e){ filterMs = e.target.value; render(); });
+  $("trkSel").addEventListener("change", function(e){ filterTrk = e.target.value; render(); });
+  $("search").addEventListener("input", function(e){ query = e.target.value.trim(); renderBoard(); });
+  $("showGone").addEventListener("change", function(e){ showGone = e.target.checked; render(); });
+  $("addBtn").addEventListener("click", function(){ if(!needMe()) return; openSheet("__new"); });
+  try{ $("rules").open = store("tf_site_rules") !== "dicht"; }catch(e){}
+  $("rules").addEventListener("toggle", function(){ store("tf_site_rules", $("rules").open ? "open" : "dicht"); });
+  render();
+
+  /* ---------- GitHub ---------- */
+  var token = store(KEY_PREFIX + "_code") || "";
+  var boardSha = "", boardEtag = "", pollTimer = null, taken = null, imgCache = {};
+  function gh(method, path, body, headers){
+    var h = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"};
+    if(headers) for(var k in headers) h[k] = headers[k];
+    if(body) h["Content-Type"] = "application/json";
+    return fetch("https://api.github.com" + path, {method: method, headers: h, body: body ? JSON.stringify(body) : undefined, cache: "no-store"});
+  }
+  function fail(r){
+    return r.text().then(function(t){ var e = new Error("GitHub " + r.status + (t ? ": " + t.slice(0, 140) : "")); e.status = r.status; throw e; });
+  }
+  function b64decodeUtf8(b64){
+    var bin = atob(String(b64).replace(/\s/g, "")), bytes = new Uint8Array(bin.length);
+    for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+  function b64encodeUtf8(s){
+    var bytes = new TextEncoder().encode(s), bin = "";
+    for(var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  /* het bord ophalen; fresh = altijd de nieuwste (voor een wijziging), anders met de ETag (niets veranderd = 304, kost niets) */
+  function fetchBoard(fresh){
+    var hdr = !fresh && boardEtag ? {"If-None-Match": boardEtag} : null;
+    return gh("GET", "/repos/" + REPO + "/contents/bord.json?ref=" + BRANCH, null, hdr).then(function(r){
+      if(r.status === 304) return null;
+      if(!r.ok) return fail(r);
+      var etag = r.headers.get("ETag") || "";
+      return r.json().then(function(j){
+        boardEtag = etag;
+        if(j.content) return {data: JSON.parse(b64decodeUtf8(j.content)), sha: j.sha};
+        /* 7 dec 2026: boven 1 MB geeft de contents-API geen inhoud (encoding "none"); dan de git-blob van dezelfde sha (tot 100 MB) */
+        return gh("GET", "/repos/" + REPO + "/git/blobs/" + j.sha).then(function(rb){
+          if(!rb.ok) return fail(rb);
+          return rb.json().then(function(b){ return {data: JSON.parse(b64decodeUtf8(b.content)), sha: j.sha}; });
+        });
+      });
+    });
+  }
+  function putBoard(data, sha, message){
+    var body = {message: message, content: b64encodeUtf8(JSON.stringify(data, null, 1) + "\n"), sha: sha, branch: BRANCH};
+    return gh("PUT", "/repos/" + REPO + "/contents/bord.json", body).then(function(r){
+      if(!r.ok) return fail(r);
+      return r.json().then(function(j){ boardEtag = ""; return j.content.sha; });
+    });
+  }
+  /* het bord in de pagina zetten; van een ander een melding met wat er veranderde */
+  function applyBoard(data, mine){
+    var all = data.items || {}, old = {};
+    items.forEach(function(it){ old[it.id] = it; });
+    var next = Object.keys(all).map(function(id){ return clean(all[id] || {}, id); });
+    if(!mine && loaded && items.length){
+      var news = [];
+      next.forEach(function(it){
+        var o = old[it.id];
+        if(o && o.updated === it.updated) return;
+        var l = it.log[it.log.length - 1];
+        if(!l || str(l.by) === me) return;
+        news.push(str(l.by) + ": " + (it.code ? it.code + " · " : "") + str(l.text));
+      });
+      if(news.length) toast(news[0] + (news.length > 1 ? " (+" + (news.length - 1) + ")" : ""));
+    }
+    items = next; loaded = true; render();
+  }
+  function reload(){
+    if(!token) return Promise.resolve();
+    return fetchBoard(false).then(function(r){
+      if(r){ boardSha = r.sha; applyBoard(r.data, false); }
+      if($("notice").textContent.indexOf("geladen") >= 0) notice("");
+    }, function(e){
+      loaded = true;
+      if(e.status === 401) askKey("De code werkt niet (meer). Vraag Ricardo om de nieuwe code.");
+      else if(e.status === 404 || e.status === 403) askKey("Deze code past niet op dit bord.");
+      else notice("Het bord kon niet laden (" + e.message + "). Het probeert het zo opnieuw.");
+      render();
+    });
+  }
+  function startPolling(){
+    clearInterval(pollTimer);
+    pollTimer = setInterval(function(){ if(!document.hidden) reload(); }, POLL_MS);
+  }
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) reload(); });
+
+  /* ---------- plaatjes en het takenpakket (uit de privé-repo, met de code) ---------- */
+  function imgUrl(name){
+    if(imgCache[name]) return imgCache[name];
+    imgCache[name] = gh("GET", "/repos/" + REPO + "/contents/img/" + encodeURIComponent(name) + "?ref=" + BRANCH, null, {"Accept": "application/vnd.github.raw"})
+      .then(function(r){ if(!r.ok) return fail(r); return r.blob(); }).then(function(b){ return URL.createObjectURL(b); });
+    return imgCache[name];
+  }
+  function imgEl(name){
+    var im = el("img", {alt: "Concept: " + name, loading: "lazy"});
+    imgUrl(name).then(function(u){ im.src = u; }, function(){ im.alt = "(plaatje niet gevonden: " + name + ")"; });
+    return im;
+  }
+  function zoomImg(name){ imgUrl(name).then(function(u){ zoom(u); }); }
+  function loadTaken(){
+    if(taken) return Promise.resolve(taken);
+    return gh("GET", "/repos/" + REPO + "/contents/taken.json?ref=" + BRANCH, null, {"Accept": "application/vnd.github.raw"})
+      .then(function(r){ if(!r.ok) return fail(r); return r.json(); }).then(function(j){ taken = j; return j; });
+  }
+  var DELEN = ["Wat", "Waarom", "Hoe", "Klaar als", "Let op", "Stand"];
+  function takenText(t){
+    var box = el("div", {class:"taak"});
+    DELEN.forEach(function(k){
+      var v = t.delen && t.delen[k]; if(!v) return;
+      box.appendChild(el("h4", {text: k}));
+      // TAKEN.md breekt de regels op ~140 tekens: losse regeleinden worden spaties (lijstjes en alinea's blijven)
+      var tekst = String(v).replace(/\*\*/g, "").replace(/`/g, "").replace(/\n[ \t]*(?!\d+\.\s|[-*]\s|\n)/g, " ");
+      box.appendChild(el("div", {class:"text", text: tekst}));
+    });
+    return box;
+  }
+  /* de volgorde binnen een fase (zoals het draaiboek van maak_takenpakket.py): stap = 1 + de langste keten van taken uit dezelfde fase die eerst klaar moeten */
+  function stappenVan(lijst){
+    var per = {}, diepte = {};
+    lijst.forEach(function(t){ per[t.code] = t; });
+    function d(c, bezig){
+      if(diepte[c]) return diepte[c];
+      if(bezig[c]) return 1;
+      bezig[c] = true;
+      var m = 0;
+      (per[c].na || []).forEach(function(x){ if(per[x]) m = Math.max(m, d(x, bezig)); });
+      diepte[c] = m + 1;
+      return diepte[c];
+    }
+    lijst.forEach(function(t){ d(t.code, {}); });
+    return diepte;
+  }
+  var WIE_VOLGORDE = {Ricardo:0, samen:1, Maurice:2};
+  function volgorde(ft){
+    var diepte = stappenVan(ft), groepen = {};
+    ft.forEach(function(t){ (groepen[diepte[t.code]] = groepen[diepte[t.code]] || []).push(t); });
+    var ol = el("ol", {class:"stappen"});
+    Object.keys(groepen).map(Number).sort(function(a, b){ return a - b; }).forEach(function(s){
+      var li = el("li", null, [el("span", {class:"sn", text:"Stap " + s})]);
+      var rij = el("span", {class:"sl"});
+      groepen[s].sort(function(a, b){
+        var wa = WIE_VOLGORDE[a.wie] === undefined ? 9 : WIE_VOLGORDE[a.wie], wb = WIE_VOLGORDE[b.wie] === undefined ? 9 : WIE_VOLGORDE[b.wie];
+        return wa - wb;
+      }).forEach(function(t){
+        rij.appendChild(el("button", {type:"button", class:"chip " + (WIE_VOLGORDE[t.wie] === undefined ? "vrij" : t.wie), title: t.titel + " (" + (t.wie || "vrij") + ")",
+          onclick:function(){ var doel = document.getElementById("tp-" + t.code.replace(/\./g, "-")); if(doel) doel.scrollIntoView({behavior:"smooth", block:"start"}); }},
+          [el("b", {text: t.code}), " " + t.titel.split(":")[0]]));
+      });
+      li.appendChild(rij); ol.appendChild(li);
+    });
+    return ol;
+  }
+  function openTakenpakket(code){
+    openId = "__taken";
+    var ov = $("overlay"); ov.textContent = ""; ov.hidden = false;
+    var sh = el("div", {class:"sheet wide", role:"dialog", "aria-modal":"true", "aria-labelledby":"tpTitle"});
+    sh.appendChild(el("div", {class:"sheet-head"}, [
+      el("div", null, [el("h2", {id:"tpTitle", text: code ? "De taak " + code : "Het takenpakket"}),
+        el("p", {class:"hint", text:"Uit docs/TAKEN.md in de repo van het spel (het plan per taak; de stand staat op het bord)."})]),
+      el("button", {type:"button", class:"close", "aria-label":"Sluiten", text:"×", onclick: closeSheet})
+    ]));
+    var body = el("div", {class:"tp", text:"Laden…"});
+    sh.appendChild(body); ov.appendChild(sh);
+    loadTaken().then(function(tp){
+      body.textContent = "";
+      var lijst = (tp.taken || []).filter(function(t){ return !code || t.code === code; });
+      if(!lijst.length){ body.textContent = code ? "Deze taak staat (nog) niet in het takenpakket." : "Het takenpakket is leeg."; return; }
+      var fase = null;
+      lijst.forEach(function(t){
+        if(!code && t.fase !== fase){
+          fase = t.fase;
+          body.appendChild(el("h3", {class:"fase", text: (tp.fasen && tp.fasen[fase]) ? fase + " · " + tp.fasen[fase] : fase}));
+          body.appendChild(volgorde(lijst.filter(function(x){ return x.fase === fase; })));
+        }
+        var sec = el("section", {class:"tp-taak", id:"tp-" + t.code.replace(/\./g, "-")});
+        sec.appendChild(el("div", {class:"card-top"}, [el("span", {class:"num", text: t.code}), t.spoor ? el("span", {class:"trk " + t.spoor, text: t.spoor}) : null,
+          el("span", {class:"who " + (t.wie === "Ricardo" || t.wie === "Maurice" ? t.wie : "vrij"), text: t.wie || "-"})]));
+        sec.appendChild(el("h3", {text: t.titel}));
+        if(t.na && t.na.length) sec.appendChild(el("div", {class:"after"}, ["Na: ", el("b", {text: t.na.join(", ")})]));
+        if(t.plaatjes && t.plaatjes.length){
+          var g = el("div", {class:"imgs"});
+          t.plaatjes.forEach(function(n){ g.appendChild(el("button", {type:"button", title:"Groot bekijken", onclick:function(){ zoomImg(n); }}, imgEl(n))); });
+          sec.appendChild(g);
+        }
+        sec.appendChild(takenText(t));
+        body.appendChild(sec);
+      });
+    }, function(e){ body.textContent = "Het takenpakket kon niet laden (" + e.message + ")."; });
+  }
+
+  /* ---------- de code (een keer per toestel; blijft alleen in deze browser) ---------- */
+  function askKey(msg){
+    openId = "__key";
+    var ov = $("overlay"); ov.textContent = ""; ov.hidden = false;
+    var sh = el("div", {class:"sheet", role:"dialog", "aria-modal":"true", "aria-labelledby":"keyTitle"});
+    sh.appendChild(el("div", {class:"sheet-head"}, [
+      el("div", null, [el("h2", {id:"keyTitle", text:"De code van het bord"}),
+        el("p", {class:"hint", text: msg || "Een keer per toestel. Ricardo maakt de code en stuurt hem; hij past alleen op dit bord."})]),
+      token ? el("button", {type:"button", class:"close", "aria-label":"Sluiten", text:"×", onclick: closeSheet}) : null
+    ]));
+    var input = el("input", {id:"fKey", type:"password", autocomplete:"off", placeholder:"github_pat_...", spellcheck:"false"});
+    sh.appendChild(el("div", {class:"form"}, [el("label", {for:"fKey"}, ["Code", input])]));
+    sh.appendChild(el("p", {class:"hint", text:"De code blijft alleen in deze browser op dit toestel en gaat alleen naar GitHub. Deel hem met niemand behalve Ricardo en Maurice. Lekt hij uit: Ricardo trekt hem in en maakt een nieuwe."}));
+    var go = el("button", {type:"button", class:"btn primary", text:"Verbinden"});
+    sh.appendChild(el("div", {class:"sheet-actions"}, [el("div", {class:"grp"}, [
+      token ? el("button", {type:"button", class:"btn ghost danger", text:"Code vergeten op dit toestel", onclick:function(){
+        store(KEY_PREFIX + "_code", null); token = ""; db = null; canWrite = false; items = []; clearInterval(pollTimer); render(); askKey();
+      }}) : null]), el("div", {class:"grp"}, [go])]));
+    go.addEventListener("click", function(){
+      var v = input.value.trim();
+      if(!v){ input.focus(); toast("Plak eerst de code"); return; }
+      go.disabled = true; go.textContent = "Even kijken...";
+      var old = token; token = v;
+      connect().then(function(ok){
+        go.disabled = false; go.textContent = "Verbinden";
+        if(ok){ store(KEY_PREFIX + "_code", v); closeSheet(); toast("Verbonden"); if(!me) $("meBox").classList.add("need"); }
+        else token = old;
+      });
+    });
+    input.addEventListener("keydown", function(e){ if(e.key === "Enter") go.click(); });
+    ov.appendChild(sh);
+    setTimeout(function(){ input.focus(); }, 30);
+  }
+  function connect(){
+    return fetchBoard(true).then(function(r){
+      boardSha = r.sha; db = {}; canWrite = true; notice("");
+      applyBoard(r.data, true); startPolling(); return true;
+    }, function(e){
+      if(e.status === 401) toast("Deze code werkt niet. Kopieer hem opnieuw.");
+      else if(e.status === 404 || e.status === 403) toast("Deze code past niet op dit bord.");
+      else toast("GitHub is niet bereikbaar: " + e.message);
+      return false;
+    });
+  }
+  $("keyBtn").addEventListener("click", function(){ askKey(token ? "Dit toestel is verbonden." : null); });
+  $("tpBtn").addEventListener("click", function(){ if(!token){ askKey(); return; } openTakenpakket(null); });
+
+  function start(){
+    if(!token){ loaded = true; render(); askKey(); return; }
+    notice("Het bord wordt geladen...");
+    connect().then(function(ok){ if(!ok){ loaded = true; render(); askKey("De opgeslagen code werkt niet meer. Vraag Ricardo om de nieuwe code."); } });
+  }
+  start();
+})();
+</script>
+</html>
