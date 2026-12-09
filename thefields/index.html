@@ -85,10 +85,12 @@ button{cursor:pointer}
 .people{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px}
 .person{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;border-top:4px solid var(--line)}
 .person.r{border-top-color:var(--ricardo)} .person.m{border-top-color:var(--maurice)}
-.person-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
-.person-head h2{font-size:19px}
+.person-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 8px;margin-bottom:4px}
+.person-head h2{font-size:19px;flex-shrink:0;white-space:nowrap}
+.stats.done-row{margin-bottom:8px}
 .person.r h2{color:var(--ricardo)} .person.m h2{color:var(--maurice)}
-.stats{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.stats{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.stats > *{white-space:nowrap}
 .stats b{font-family:var(--f-mono);color:var(--ink);font-size:14px;margin-right:3px}
 .stats button{border:0;background:none;padding:0;color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
 .now{display:flex;flex-direction:column;gap:6px;margin-top:6px}
@@ -323,7 +325,7 @@ img{max-width:100%}
 <script>
 (function(){
   "use strict";
-  var REPO = "ricardoschenkel91-tech/thefields-bord", BRANCH = "main", POLL_MS = 10000, KEY_PREFIX = "tf_site";
+  var REPO = "RimaLab/thefields-bord", BRANCH = "main", POLL_MS = 10000, KEY_PREFIX = "tf_site";
   var COLS = [
     {id:"nieuw", name:"Nieuw", hint:"Nieuwe taken en ideeën. Eens per week sorteren."},
     {id:"todo", name:"Te doen", hint:"Ingepland. Grijs = moet nog wachten op een andere taak."},
@@ -617,7 +619,10 @@ img{max-width:100%}
       var busy = items.filter(function(it){ return it.status === "bezig" && it.owner === p; }).sort(function(a,b){ return a.prio - b.prio; });
       var waiting = items.filter(function(it){ return (it.status === "todo" || it.status === "bezig" || it.status === "vraag") && it.waitOn === p; });
       var todo = items.filter(function(it){ return it.status === "todo" && it.owner === p; });
-      var done = items.filter(function(it){ return it.status === "klaar" && it.owner === p && days(it.doneAt || it.updated) <= 7; });
+      // x-f987f2c3 (9 dec 2026, Ricardo: "wil je dat wel even rechtrekken"): alleen "klaar (7 d)" leek te dalen als oude dagen uit het
+      // venster vielen (144 -> 129, terwijl er 163 klaar stonden); nu het totaal en de laatste 7 dagen naast elkaar
+      var doneAll = items.filter(function(it){ return it.status === "klaar" && it.owner === p; });
+      var done = doneAll.filter(function(it){ return days(it.doneAt || it.updated) <= 7; });
       var stale = busy.filter(function(it){ return days(lastAct(it)) > STALE_DAYS; });
       var panel = el("section", {class:"person " + (p === "Ricardo" ? "r" : "m")});
       panel.appendChild(el("div", {class:"person-head"}, [
@@ -625,9 +630,13 @@ img{max-width:100%}
         el("div", {class:"stats"}, [
           el("span", null, [el("b", {text:String(busy.length)}), "bezig"]),
           el("span", null, [el("b", {text:String(todo.length)}), "te doen"]),
-          el("button", {type:"button", title:"Laat zien wat op " + p + " wacht", onclick:function(){ filterWho = p; mobileCol = "todo"; render(); }}, [el("b", {text:String(waiting.length)}), "wacht op " + p]),
-          el("span", null, [el("b", {text:String(done.length)}), "klaar (7 d)"])
+          el("button", {type:"button", title:"Laat zien wat op " + p + " wacht", onclick:function(){ filterWho = p; mobileCol = "todo"; render(); }}, [el("b", {text:String(waiting.length)}), "wacht op " + p])
         ])
+      ]));
+      // 9 dec 2026 (Ricardo, foto: de naam liep over de tellers): klaar op een eigen regel, zodat niets over de naam schuift
+      panel.appendChild(el("div", {class:"stats done-row"}, [
+        el("span", {title:"Alles wat op naam van " + p + " klaar staat"}, [el("b", {text:String(doneAll.length)}), "klaar in totaal"]),
+        el("span", {title:"Klaar in de laatste 7 dagen (oudere dagen vallen eruit)"}, [el("b", {text:String(done.length)}), "in de laatste 7 dagen"])
       ]));
       var now = el("div", {class:"now"});
       if(!busy.length) now.appendChild(el("div", {class:"empty-now", text: p + " heeft nu niets op Bezig staan."}));
