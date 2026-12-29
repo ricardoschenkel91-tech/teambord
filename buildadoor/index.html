@@ -1137,7 +1137,7 @@ img{max-width:100%}
     var go = el("button", {type:"button", class:"btn primary", text:"Verbinden"});
     sh.appendChild(el("div", {class:"sheet-actions"}, [el("div", {class:"grp"}, [
       token ? el("button", {type:"button", class:"btn ghost danger", text:"Code vergeten op dit toestel", onclick:function(){
-        store(KEY_PREFIX + "_code", null); token = ""; db = null; canWrite = false; items = []; clearInterval(pollTimer); render(); askKey();
+        store(KEY_PREFIX + "_code", null); store(KEY_PREFIX + "_vergeten", "1"); token = ""; db = null; canWrite = false; items = []; clearInterval(pollTimer); render(); askKey();
       }}) : null]), el("div", {class:"grp"}, [go])]));
     go.addEventListener("click", function(){
       var v = input.value.trim();
@@ -1146,7 +1146,7 @@ img{max-width:100%}
       var old = token; token = v;
       connect().then(function(ok){
         go.disabled = false; go.textContent = "Verbinden";
-        if(ok){ store(KEY_PREFIX + "_code", v); closeSheet(); toast("Verbonden"); if(!me) $("meBox").classList.add("need"); }
+        if(ok){ store(KEY_PREFIX + "_code", v); store(KEY_PREFIX + "_vergeten", null); closeSheet(); toast("Verbonden"); if(!me) $("meBox").classList.add("need"); }
         else token = old;
       });
     });
@@ -1165,11 +1165,42 @@ img{max-width:100%}
       return false;
     });
   }
+  /* 29 dec 2026 (Ricardo: "doe maar zonder code . de browers is altijd hetzelfde die ik gebruik voor de teambord"): alle borden staan op hetzelfde adres en delen
+     dus de opslag van de browser. Heeft dit bord nog geen code, dan de codes van de andere borden proberen (alleen bij GitHub); past er een, dan geldt die ook hier.
+     Na "Code vergeten op dit toestel" niet meer vanzelf, tot er weer een code geplakt is. */
+  function andereCodes(){
+    var uit = [];
+    try{
+      for(var i = 0; i < localStorage.length; i++){
+        var k = localStorage.key(i), v = /_site_code$/.test(k) && k !== KEY_PREFIX + "_code" ? localStorage.getItem(k) : "";
+        if(v && uit.indexOf(v) < 0) uit.push(v);
+      }
+    }catch(e){}
+    return uit;
+  }
+  function neemCodeOver(){
+    var lijst = store(KEY_PREFIX + "_vergeten") ? [] : andereCodes();
+    function volgende(){
+      if(!lijst.length){ token = ""; return Promise.resolve(false); }
+      token = lijst.shift();
+      return fetchBoard(true).then(function(r){
+        store(KEY_PREFIX + "_code", token);
+        boardSha = r.sha; db = {}; canWrite = true; notice("");
+        if(openId === "__key") closeSheet();
+        applyBoard(r.data, true); startPolling(); return true;
+      }, volgende);
+    }
+    return volgende();
+  }
   $("keyBtn").addEventListener("click", function(){ askKey(token ? "Dit toestel is verbonden." : null); });
   $("tpBtn").addEventListener("click", function(){ if(!token){ askKey(); return; } openTakenpakket(null); });
 
   function start(){
-    if(!token){ loaded = true; render(); askKey(); return; }
+    if(!token){
+      loaded = true; render(); notice("Het bord wordt geladen...");
+      neemCodeOver().then(function(ok){ if(!ok){ notice(""); askKey(); } else if(!me) $("meBox").classList.add("need"); });
+      return;
+    }
     notice("Het bord wordt geladen...");
     connect().then(function(ok){ if(!ok){ loaded = true; render(); askKey("De opgeslagen code werkt niet meer. Vraag Ricardo om de nieuwe code."); } });
   }
